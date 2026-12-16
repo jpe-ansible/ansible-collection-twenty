@@ -1,0 +1,6 @@
+.omo/
+.ansible/
+.direnv/
+.venv/
+__pycache__/
+*.tar.gz

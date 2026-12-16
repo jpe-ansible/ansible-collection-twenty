@@ -1,0 +1,85 @@
+---
+- name: Configure dependency scenario
+  ansible.builtin.include_role:
+    name: twenty
+    tasks_from: validate
+  vars: &scenario
+    twenty_external_postgres: "{{ twenty_case.postgres }}"
+    twenty_external_redis: "{{ twenty_case.redis }}"
+    twenty_project_dir: "{{ twenty_test_root }}/{{ twenty_case.name }}"
+    twenty_project_name: "twenty-test-{{ twenty_case.name }}"
+    twenty_owner: "{{ ansible_facts.user_id }}"
+    twenty_group: "{{ ansible_facts.user_gid }}"
+    twenty_bind_address: 127.0.0.2
+    twenty_port: 13000
+    twenty_environment: >-
+      {{ {'APP_SECRET': 'test-only-secret-with-at-least-32-characters',
+          'SERVER_URL': 'https://crm.example.test',
+          'STORAGE_TYPE': 's3', 'STORAGE_S3_NAME': 'test-bucket',
+          'STORAGE_S3_REGION': 'test-region', 'STORAGE_S3_ENDPOINT': 'https://s3.example.test',
+          'STORAGE_S3_ACCESS_KEY_ID': 'test-access', 'STORAGE_S3_SECRET_ACCESS_KEY': 'test-$-secret',
+          'EMAIL_DRIVER': 'smtp', 'EMAIL_SMTP_HOST': 'smtp.example.test',
+          'EMAIL_SMTP_PASSWORD': 'test-${SMTP_PASSWORD}-literal'}
+         | combine(twenty_case.postgres | ternary(
+           {'PG_DATABASE_URL': 'postgres://test:test@database.example.test/twenty'},
+           {'PG_DATABASE_PASSWORD': 'test-only-long-password'}))
+         | combine(twenty_case.redis | ternary(
+           {'REDIS_URL': 'redis://cache.example.test:6379/0'}, {})) }}
+
+- name: Render dependency scenario
+  ansible.builtin.include_role:
+    name: twenty
+    tasks_from: configure
+  vars: *scenario
+
+- name: Parse the merged project using native Compose
+  ansible.builtin.command:
+    argv: >-
+      {{ twenty_compose_command + ['--project-name', 'twenty-test-' ~ twenty_case.name,
+         '--env-file', twenty_test_root ~ '/' ~ twenty_case.name ~ '/.env',
+         '-f', twenty_test_root ~ '/' ~ twenty_case.name ~ '/compose.upstream.yml',
+         '-f', twenty_test_root ~ '/' ~ twenty_case.name ~ '/compose.override.yml',
+         'config', '--format', 'json'] }}
+  register: twenty_test_compose
+  changed_when: false
+  no_log: true
+
+- name: Verify service dependencies and forwarded settings
+  ansible.builtin.assert:
+    that:
+      - twenty_test_compose.stderr | length == 0
+      - twenty_render.services.server.image == 'twentycrm/twenty:v2.70.0'
+      - twenty_render.services.worker.image == twenty_render.services.server.image
+      - twenty_render.services.worker.depends_on.server.condition == 'service_healthy'
+      - twenty_render.services.server.healthcheck.test | length > 0
+      - twenty_render.services.server.ports | length == 1
+      - twenty_render.services.server.ports[0].host_ip == '127.0.0.2'
+      - twenty_render.services.server.ports[0].published == '13000'
+      - twenty_render.services.worker.environment.DISABLE_DB_MIGRATIONS == 'true'
+      - twenty_render.services.worker.environment.DISABLE_CRON_JOBS_REGISTRATION == 'true'
+      - twenty_render.services.server.environment.DISABLE_DB_MIGRATIONS == 'false'
+      # Compose config serializes dollar escapes for a subsequent Compose load.
+      - twenty_render.services.server.environment.STORAGE_S3_SECRET_ACCESS_KEY == 'test-$$-secret'
+      - twenty_render.services.worker.environment.EMAIL_SMTP_PASSWORD == 'test-$${SMTP_PASSWORD}-literal'
+      - twenty_render.services.worker.environment.PG_DATABASE_URL == twenty_render.services.server.environment.PG_DATABASE_URL
+      - twenty_render.services.worker.environment.REDIS_URL == twenty_render.services.server.environment.REDIS_URL
+      - ('db' in twenty_render.services) == (not twenty_case.postgres)
+      - ('redis' in twenty_render.services) == (not twenty_case.redis)
+      - twenty_case.redis or twenty_render.services.redis.command == ['redis-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+      - twenty_case.redis or twenty_render.services.redis.volumes[0].target == '/data'
+      - twenty_case.redis or twenty_render.services.redis.ports is not defined
+      - twenty_case.postgres or twenty_render.services.db.ports is not defined
+    quiet: true
+  vars:
+    twenty_render: "{{ twenty_test_compose.stdout | from_json }}"
+
+- name: Inspect protected override permissions
+  ansible.builtin.stat:
+    path: "{{ twenty_test_root }}/{{ twenty_case.name }}/compose.override.yml"
+  register: twenty_test_stat
+
+- name: Verify protected override permissions
+  ansible.builtin.assert:
+    that:
+      - twenty_test_stat.stat.mode == '0600'
+    quiet: true

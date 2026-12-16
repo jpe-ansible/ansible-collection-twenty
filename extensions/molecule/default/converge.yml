@@ -1,0 +1,8 @@
+---
+- name: Validate all Twenty dependency combinations
+  ansible.builtin.import_playbook: ../../../tests/render.yml
+  vars:
+    twenty_test_root: "{{ lookup('env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/render"
+    twenty_compose_command: >-
+      {{ lookup('env', 'TWENTY_COMPOSE_COMMAND')
+         | default('["docker", "compose"]', true) | from_json }}

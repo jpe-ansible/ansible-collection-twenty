@@ -1,0 +1,21 @@
+---
+- name: Validate Twenty configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Configure Twenty project
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Deploy Twenty and wait for upstream health checks
+  community.docker.docker_compose_v2:
+    project_src: "{{ twenty_project_dir }}"
+    project_name: "{{ twenty_project_name }}"
+    files:
+      - compose.upstream.yml
+      - compose.override.yml
+    env_files:
+      - .env
+    state: present
+    wait: true
+    wait_timeout: "{{ twenty_wait_timeout }}"
+  no_log: true
+  when: not ansible_check_mode

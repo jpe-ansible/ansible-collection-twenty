@@ -1,0 +1,46 @@
+---
+- name: Create protected Twenty project directory
+  ansible.builtin.file:
+    path: "{{ twenty_project_dir }}"
+    state: directory
+    owner: "{{ twenty_owner }}"
+    group: "{{ twenty_group }}"
+    mode: '0700'
+
+- name: Download unmodified upstream Compose release
+  ansible.builtin.get_url:
+    url: "{{ twenty_compose_url }}"
+    dest: "{{ twenty_project_dir }}/compose.upstream.yml"
+    checksum: "sha256:{{ twenty_compose_sha256 }}"
+    owner: "{{ twenty_owner }}"
+    group: "{{ twenty_group }}"
+    mode: '0600'
+
+- name: Set upstream interpolation defaults
+  ansible.builtin.copy:
+    dest: "{{ twenty_project_dir }}/.env"
+    owner: "{{ twenty_owner }}"
+    group: "{{ twenty_group }}"
+    mode: '0600'
+    content: |
+      TAG={{ twenty_version }}
+      SERVER_URL=
+      DISABLE_DB_MIGRATIONS=
+      DISABLE_CRON_JOBS_REGISTRATION=
+      STORAGE_TYPE=
+      STORAGE_S3_REGION=
+      STORAGE_S3_NAME=
+      STORAGE_S3_ENDPOINT=
+      STORAGE_S3_ACCESS_KEY_ID=
+      STORAGE_S3_SECRET_ACCESS_KEY=
+      ENCRYPTION_KEY=
+      FALLBACK_ENCRYPTION_KEY=
+
+- name: Render protected Twenty Compose override
+  ansible.builtin.template:
+    src: compose.override.yml.j2
+    dest: "{{ twenty_project_dir }}/compose.override.yml"
+    owner: "{{ twenty_owner }}"
+    group: "{{ twenty_group }}"
+    mode: '0600'
+  no_log: true

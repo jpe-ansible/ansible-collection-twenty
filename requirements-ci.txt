@@ -1,0 +1,5 @@
+ansible-core==2.21.7
+ansible-lint==26.11.1
+ansible-compat==26.11.1
+molecule==26.4.0
+cryptography==50.0.2

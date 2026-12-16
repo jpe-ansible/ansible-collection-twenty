@@ -1,0 +1,38 @@
+---
+namespace: jacobpevans
+name: twenty
+version: 0.1.0  # x-release-please-version
+readme: README.md
+authors:
+  - jpe-ansible
+description: Deploy Twenty CRM using the upstream Docker Compose release.
+license:
+  - Apache-2.0
+dependencies:
+  community.docker: ">=3.13.0"
+tags:
+  - application
+  - docker
+  - crm
+repository: https://github.com/jpe-ansible/ansible-collection-twenty
+build_ignore:
+  - .omo
+  - .ansible
+  - .github
+  - .direnv
+  - .venv
+  - .envrc
+  - .ansible-lint
+  - .gitignore
+  - .pre-commit-config.yaml
+  - flake.nix
+  - flake.lock
+  - renovate.json
+  - requirements-ci.txt
+  - AGENTS.md
+  - VERSION
+  - release-please-config.json
+  - .release-please-manifest.json
+  - tests
+  - extensions
+  - '*.tar.gz'
