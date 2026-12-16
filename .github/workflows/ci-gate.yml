@@ -43,3 +43,6 @@ jobs:
     with:
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}
+      major_tag_follows_main: true
+    secrets:
+      GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY: ${{ secrets.GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY }}
