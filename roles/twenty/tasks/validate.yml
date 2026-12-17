@@ -1,0 +1,42 @@
+---
+- name: Validate deployment parameters
+  ansible.builtin.assert:
+    that:
+      - twenty_environment is mapping
+      - twenty_project_name is match('^[a-z0-9][a-z0-9_-]*$')
+      - twenty_project_dir is match('^/')
+      - twenty_port | int > 0
+      - twenty_port | int < 65536
+      - twenty_bind_address | length > 0
+      - twenty_compose_sha256 is match('^[a-f0-9]{64}$')
+      - twenty_version is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
+      - twenty_external_postgres is boolean
+      - twenty_external_redis is boolean
+      - twenty_postgres_user is match('^[a-z][a-z0-9_]*$')
+      - twenty_postgres_database is match('^[a-z][a-z0-9_]*$')
+    quiet: true
+
+- name: Require application secrets and dependency settings
+  ansible.builtin.assert:
+    that:
+      - twenty_environment.APP_SECRET | default('') | length >= 32
+      - twenty_environment.SERVER_URL | default('') is match('^https?://')
+      - twenty_environment.NODE_PORT | default('3000') == '3000'
+      - not twenty_external_postgres or twenty_environment.PG_DATABASE_URL | default('') is match('^postgres(ql)?://')
+      - twenty_external_postgres or twenty_environment.PG_DATABASE_PASSWORD | default('') | length >= 16
+      - twenty_external_postgres or 'PG_DATABASE_URL' not in twenty_environment
+      - not twenty_external_redis or twenty_environment.REDIS_URL | default('') is match('^rediss?://')
+      - twenty_external_redis or 'REDIS_URL' not in twenty_environment
+      - twenty_environment.DISABLE_DB_MIGRATIONS | default('false') | string == 'false'
+      - twenty_environment.DISABLE_CRON_JOBS_REGISTRATION | default('false') | string == 'false'
+    quiet: true
+  no_log: true
+
+- name: Require environment strings with valid names
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[A-Z][A-Z0-9_]*$')
+      - item.value is string
+    quiet: true
+  loop: "{{ twenty_environment | dict2items }}"
+  no_log: true

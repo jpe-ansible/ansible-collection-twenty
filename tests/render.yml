@@ -1,0 +1,19 @@
+---
+- name: Verify rendered Twenty Compose contracts
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    twenty_test_root: "{{ playbook_dir }}/../.omo/evidence/render"
+    twenty_compose_command: [docker, compose]
+  tasks:
+    - name: Exercise every dependency combination
+      ansible.builtin.include_tasks: render_case.yml
+      loop:
+        - { postgres: true, redis: true, name: external }
+        - { postgres: true, redis: false, name: local_redis }
+        - { postgres: false, redis: true, name: local_postgres }
+        - { postgres: false, redis: false, name: local }
+      loop_control:
+        loop_var: twenty_case

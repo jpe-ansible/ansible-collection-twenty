@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - Add the Twenty CRM role with upstream Compose provenance and configurable PostgreSQL and Redis dependencies.
+  - Add native render and idempotence scenarios for every local and external dependency combination.

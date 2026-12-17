@@ -1,0 +1,20 @@
+---
+# Upstream release: https://github.com/twentyhq/twenty/releases/tag/twenty/v2.70.0
+# SHA-256 computed from the unmodified official release-tag Compose file.
+twenty_version: v2.70.0
+twenty_compose_url: >-
+  https://raw.githubusercontent.com/twentyhq/twenty/twenty/{{ twenty_version }}/packages/twenty-docker/docker-compose.yml
+twenty_compose_sha256: 75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a
+twenty_project_name: twenty
+twenty_project_dir: /opt/twenty
+twenty_bind_address: 127.0.0.1
+twenty_port: 3000
+twenty_owner: root
+twenty_group: root
+twenty_external_postgres: true
+twenty_external_redis: false
+# Supply APP_SECRET, SERVER_URL and connection/storage/mail settings at runtime.
+twenty_environment: {}
+twenty_postgres_user: twenty
+twenty_postgres_database: twenty
+twenty_wait_timeout: 600

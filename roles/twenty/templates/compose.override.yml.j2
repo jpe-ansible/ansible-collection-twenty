@@ -1,0 +1,66 @@
+{% set base = {'NODE_PORT': '3000', 'STORAGE_TYPE': 'local', 'REDIS_URL': 'redis://redis:6379', 'DISABLE_DB_MIGRATIONS': 'false', 'DISABLE_CRON_JOBS_REGISTRATION': 'false'} %}
+{% if not twenty_external_postgres %}
+{% set _ = base.update({'PG_DATABASE_URL': 'postgres://' ~ twenty_postgres_user ~ ':' ~ (twenty_environment.PG_DATABASE_PASSWORD | urlencode | replace('/', '%2F')) ~ '@db:5432/' ~ twenty_postgres_database}) %}
+{% endif %}
+{% set server_env = base | combine(twenty_environment) %}
+{% set worker_env = server_env | combine({'DISABLE_DB_MIGRATIONS': 'true', 'DISABLE_CRON_JOBS_REGISTRATION': 'true'}) %}
+# Managed by Ansible. Requires Docker Compose 2.24.4 or newer.
+services:
+  server:
+    image: {{ ('twentycrm/twenty:' ~ twenty_version) | to_json }}
+    ports: !override
+      - host_ip: {{ twenty_bind_address | to_json }}
+        published: {{ twenty_port | string | to_json }}
+        target: 3000
+        protocol: tcp
+    environment: !override
+{{ server_env | to_nice_yaml(indent=2) | replace('$', '$$') | indent(6, true) }}
+{% if twenty_external_postgres and twenty_external_redis %}
+    depends_on: !override {}
+{% else %}
+    depends_on: !override
+{% if not twenty_external_postgres %}
+      db:
+        condition: service_healthy
+{% endif %}
+{% if not twenty_external_redis %}
+      redis:
+        condition: service_healthy
+{% endif %}
+{% endif %}
+  worker:
+    image: {{ ('twentycrm/twenty:' ~ twenty_version) | to_json }}
+    environment: !override
+{{ worker_env | to_nice_yaml(indent=2) | replace('$', '$$') | indent(6, true) }}
+    depends_on: !override
+      server:
+        condition: service_healthy
+{% if not twenty_external_postgres %}
+      db:
+        condition: service_healthy
+{% endif %}
+{% if not twenty_external_redis %}
+      redis:
+        condition: service_healthy
+{% endif %}
+  db:
+{% if twenty_external_postgres %}
+    profiles: [twenty-local-postgres-disabled]
+{% else %}
+    environment: !override
+      POSTGRES_DB: {{ twenty_postgres_database | to_json }}
+      POSTGRES_USER: {{ twenty_postgres_user | to_json }}
+      POSTGRES_PASSWORD: {{ twenty_environment.PG_DATABASE_PASSWORD | replace('$', '$$') | to_json }}
+    healthcheck:
+      test: [CMD-SHELL, {{ ('pg_isready -U ' ~ twenty_postgres_user ~ ' -h localhost -d ' ~ twenty_postgres_database) | to_json }}]
+{% endif %}
+  redis:
+{% if twenty_external_redis %}
+    profiles: [twenty-local-redis-disabled]
+{% else %}
+    command: [redis-server, --maxmemory-policy, noeviction, --appendonly, 'yes']
+    volumes:
+      - redis-data:/data
+{% endif %}
+volumes:
+  redis-data:
