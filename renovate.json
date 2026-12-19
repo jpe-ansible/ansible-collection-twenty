@@ -2,5 +2,24 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>JacobPEvans/.github"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/roles\\/twenty\\/defaults\\/main\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=docker depName=twentycrm/twenty versioning=semver-coerced\\ntwenty_version: (?<currentValue>v[^\\s]+)\\ntwenty_image_digest: (?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "depNameTemplate": "twentycrm/twenty",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver-coerced",
+      "autoReplaceStringTemplate": "# renovate: datasource=docker depName=twentycrm/twenty versioning=semver-coerced\ntwenty_version: {{{newValue}}}\ntwenty_image_digest: {{{newDigest}}}"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["twentycrm/twenty"],
+      "allowedVersions": "/^v\\d+\\.\\d+\\.\\d+$/"
+    }
   ]
 }

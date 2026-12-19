@@ -11,9 +11,9 @@
     - name: Exercise every dependency combination
       ansible.builtin.include_tasks: render_case.yml
       loop:
-        - { postgres: true, redis: true, name: external }
-        - { postgres: true, redis: false, name: local_redis }
-        - { postgres: false, redis: true, name: local_postgres }
-        - { postgres: false, redis: false, name: local }
+        - { postgres: true, redis: true, name: external, email_driver: logger }
+        - { postgres: true, redis: false, name: local_redis, email_driver: smtp }
+        - { postgres: false, redis: true, name: local_postgres, email_driver: smtp }
+        - { postgres: false, redis: false, name: local, email_driver: logger }
       loop_control:
         loop_var: twenty_case

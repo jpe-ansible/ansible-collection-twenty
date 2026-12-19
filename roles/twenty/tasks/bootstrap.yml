@@ -1,0 +1,261 @@
+---
+- name: Check whether the break-glass admin already exists
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        query CheckUserExists($email: String!, $captchaToken: String) {
+          checkUserExists(email: $email, captchaToken: $captchaToken) { exists }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin_email }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_user_check
+  changed_when: false
+  failed_when: >-
+    twenty_bootstrap_user_check.status != 200 or
+    twenty_bootstrap_user_check.json.errors is defined
+  no_log: true
+
+- name: Sign in the existing break-glass admin
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignIn($email: String!, $password: String!, $captchaToken: String) {
+          signIn(email: $email, password: $password, captchaToken: $captchaToken) {
+            tokens { accessOrWorkspaceAgnosticToken { token } }
+            availableWorkspaces {
+              availableWorkspacesForSignIn { id loginToken }
+            }
+          }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin_email }}"
+        password: "{{ twenty_bootstrap_admin_password }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_signin
+  changed_when: false
+  when: twenty_bootstrap_user_check.json.data.checkUserExists.exists
+  failed_when: >-
+    twenty_bootstrap_signin.status != 200 or
+    twenty_bootstrap_signin.json.errors is defined
+  no_log: true
+
+- name: Create the break-glass user when it does not exist
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignUp($email: String!, $password: String!, $captchaToken: String) {
+          signUp(email: $email, password: $password, captchaToken: $captchaToken) {
+            tokens { accessOrWorkspaceAgnosticToken { token } }
+            availableWorkspaces {
+              availableWorkspacesForSignIn { id loginToken }
+            }
+          }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin_email }}"
+        password: "{{ twenty_bootstrap_admin_password }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_signup
+  changed_when: true
+  when: not twenty_bootstrap_user_check.json.data.checkUserExists.exists
+  failed_when: >-
+    twenty_bootstrap_signup.status != 200 or
+    twenty_bootstrap_signup.json.errors is defined
+  no_log: true
+
+- name: Register the workspace-agnostic bootstrap token and workspace list
+  ansible.builtin.set_fact:
+    twenty_bootstrap_agnostic_token: "{{ twenty_bootstrap_signin.json.data.signIn.tokens.accessOrWorkspaceAgnosticToken.token }}"
+    twenty_bootstrap_initial_workspaces: "{{ twenty_bootstrap_signin.json.data.signIn.availableWorkspaces.availableWorkspacesForSignIn }}"
+    twenty_bootstrap_result:
+      first_admin_email: "{{ twenty_bootstrap_admin_email }}"
+      additional_admins: []
+      api_keys: []
+  when: twenty_bootstrap_user_check.json.data.checkUserExists.exists
+  no_log: true
+
+- name: Register the new user's workspace-agnostic bootstrap token
+  ansible.builtin.set_fact:
+    twenty_bootstrap_agnostic_token: "{{ twenty_bootstrap_signup.json.data.signUp.tokens.accessOrWorkspaceAgnosticToken.token }}"
+    twenty_bootstrap_initial_workspaces: "{{ twenty_bootstrap_signup.json.data.signUp.availableWorkspaces.availableWorkspacesForSignIn }}"
+    twenty_bootstrap_result:
+      first_admin_email: "{{ twenty_bootstrap_admin_email }}"
+      additional_admins: []
+      api_keys: []
+  when: not twenty_bootstrap_user_check.json.data.checkUserExists.exists
+  no_log: true
+
+- name: Create the first workspace when the admin has none
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignUpInNewWorkspace($workspaceName: String!) {
+          signUpInNewWorkspace(input: { displayName: $workspaceName }) {
+            loginToken { token }
+            workspace { id }
+          }
+        }
+      variables:
+        workspaceName: "{{ twenty_bootstrap_workspace_name }}"
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ twenty_bootstrap_agnostic_token }}"
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_workspace_create
+  changed_when: true
+  when: twenty_bootstrap_initial_workspaces | length == 0
+  failed_when: >-
+    twenty_bootstrap_workspace_create.status != 200 or
+    twenty_bootstrap_workspace_create.json.errors is defined
+  no_log: true
+
+- name: Register workspace login details for a newly created workspace
+  ansible.builtin.set_fact:
+    twenty_bootstrap_login_token: "{{ twenty_bootstrap_workspace_create.json.data.signUpInNewWorkspace.loginToken.token }}"
+    twenty_bootstrap_workspace_id: "{{ twenty_bootstrap_workspace_create.json.data.signUpInNewWorkspace.workspace.id }}"
+  when: twenty_bootstrap_initial_workspaces | length == 0
+  no_log: true
+
+- name: Register workspace login details for an existing workspace
+  ansible.builtin.set_fact:
+    twenty_bootstrap_login_token: "{{ twenty_bootstrap_initial_workspaces[0].loginToken }}"
+    twenty_bootstrap_workspace_id: "{{ twenty_bootstrap_initial_workspaces[0].id }}"
+  when: twenty_bootstrap_initial_workspaces | length > 0
+  no_log: true
+
+- name: Exchange the break-glass login token for a workspace access token
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation GetAuthTokensFromLoginToken($loginToken: String!, $origin: String!) {
+          getAuthTokensFromLoginToken(loginToken: $loginToken, origin: $origin) {
+            tokens { accessOrWorkspaceAgnosticToken { token } }
+          }
+        }
+      variables:
+        loginToken: "{{ twenty_bootstrap_login_token }}"
+        origin: "{{ twenty_environment.SERVER_URL }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_workspace_auth
+  changed_when: false
+  failed_when: >-
+    twenty_bootstrap_workspace_auth.status != 200 or
+    twenty_bootstrap_workspace_auth.json.errors is defined
+  no_log: true
+
+- name: Register bootstrap results and workspace access token
+  ansible.builtin.set_fact:
+    twenty_bootstrap_access_token: "{{ twenty_bootstrap_workspace_auth.json.data.getAuthTokensFromLoginToken.tokens.accessOrWorkspaceAgnosticToken.token }}"
+    twenty_bootstrap_result: "{{ twenty_bootstrap_result | combine({'workspace_id': twenty_bootstrap_workspace_id}) }}"
+  no_log: true
+
+- name: Ensure additional workspace admins
+  ansible.builtin.include_tasks: bootstrap_admin_user.yml
+  loop: "{{ twenty_bootstrap_admin_users }}"
+  loop_control:
+    loop_var: twenty_bootstrap_admin
+    label: hidden
+
+- name: Read existing API key records
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: query { apiKeys { id name expiresAt } }
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ twenty_bootstrap_access_token }}"
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_api_key_list
+  changed_when: false
+  failed_when: >-
+    twenty_bootstrap_api_key_list.status != 200 or
+    twenty_bootstrap_api_key_list.json.errors is defined
+  no_log: true
+
+- name: Create missing named API key records
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation CreateApiKey($input: CreateApiKeyInput!) {
+          createApiKey(input: $input) { id name expiresAt }
+        }
+      variables:
+        input:
+          name: "{{ twenty_bootstrap_api_key.name }}"
+          roleId: "{{ twenty_bootstrap_api_key.role_id }}"
+          expiresAt: "{{ twenty_bootstrap_api_key.expires_at }}"
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ twenty_bootstrap_access_token }}"
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_api_key_created
+  changed_when: true
+  loop: "{{ twenty_bootstrap_api_keys }}"
+  loop_control:
+    loop_var: twenty_bootstrap_api_key
+    label: hidden
+  when: >-
+    twenty_bootstrap_api_key.name not in
+    (twenty_bootstrap_api_key_list.json.data.apiKeys | map(attribute='name') | list)
+  failed_when: >-
+    twenty_bootstrap_api_key_created.status != 200 or
+    twenty_bootstrap_api_key_created.json.errors is defined
+  no_log: true
+
+- name: Register created or existing API key record facts
+  ansible.builtin.set_fact:
+    twenty_bootstrap_result: >-
+      {{ twenty_bootstrap_result | combine({'api_keys':
+         (twenty_bootstrap_api_key_list.json.data.apiKeys
+          | selectattr('name', 'in', twenty_bootstrap_api_keys | map(attribute='name') | list)
+          | list) +
+         (twenty_bootstrap_api_key_created.results | default([])
+          | selectattr('skipped', 'undefined')
+          | map(attribute='json.data.createApiKey') | list)}) }}
+  no_log: true

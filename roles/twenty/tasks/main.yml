@@ -19,3 +19,9 @@
     wait_timeout: "{{ twenty_wait_timeout }}"
   no_log: true
   when: not ansible_check_mode
+
+- name: Bootstrap Twenty accounts and API key records
+  ansible.builtin.import_tasks: bootstrap.yml
+  when:
+    - twenty_bootstrap_enabled
+    - not ansible_check_mode
