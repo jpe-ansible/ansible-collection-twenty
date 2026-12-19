@@ -1,0 +1,30 @@
+---
+- name: Validate overlapping managed directories
+  block:
+    - name: Run validation with overlapping directories
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: validate
+      vars:
+        twenty_project_dir: "{{ twenty_test_overlap.project }}"
+        twenty_local_storage_path: "{{ twenty_test_overlap.storage }}"
+        twenty_redis_data_path: "{{ twenty_test_overlap.redis }}"
+        twenty_external_postgres: true
+        twenty_environment:
+          APP_SECRET: test-only-secret-with-at-least-32-characters
+          SERVER_URL: https://crm.example.test
+          PG_DATABASE_URL: postgresql://example.invalid/test
+
+    - name: Record an unexpected acceptance
+      ansible.builtin.set_fact:
+        twenty_test_overlap_accepted: true
+  rescue:
+    - name: Record the expected rejection
+      ansible.builtin.set_fact:
+        twenty_test_overlap_accepted: false
+
+- name: Require rejection of the overlap
+  ansible.builtin.assert:
+    that:
+      - not twenty_test_overlap_accepted
+    fail_msg: "Overlapping directories were accepted: {{ twenty_test_overlap }}"

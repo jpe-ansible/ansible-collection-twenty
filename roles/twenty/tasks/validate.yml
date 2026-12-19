@@ -7,6 +7,11 @@
       - twenty_project_dir is match(twenty_managed_path_pattern)
       - twenty_local_storage_path | length == 0 or twenty_local_storage_path is match(twenty_managed_path_pattern)
       - twenty_redis_data_path | length == 0 or twenty_redis_data_path is match(twenty_managed_path_pattern)
+      # Each managed directory is distinct and none sits inside another.
+      - twenty_managed_dirs | length == twenty_managed_dirs | unique | length
+      - >-
+        twenty_managed_dirs | product(twenty_managed_dirs) | map('join', '|')
+        | select('match', twenty_nested_pair_pattern) | list | length == 0
       - twenty_port > 0
       - twenty_port < 65536
       - twenty_wait_timeout > 0
@@ -28,6 +33,11 @@
   vars:
     # An absolute path below the root with no "." or ".." segment.
     twenty_managed_path_pattern: '^(/(?![.]{1,2}(/|$))[^/]+)+/?$'
+    twenty_managed_dirs: >-
+      {{ ([twenty_project_dir, twenty_local_storage_path, twenty_redis_data_path]
+          | reject('equalto', '') | map('regex_replace', '/+$', '') | list) }}
+    # "a|a/b": the second directory is inside the first.
+    twenty_nested_pair_pattern: '^([^|]+)[|]\1/'
   no_log: true
 
 - name: Validate bootstrap user and API key entries

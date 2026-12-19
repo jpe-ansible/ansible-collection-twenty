@@ -29,3 +29,13 @@
            | product(['/', '/.', '/..', '/srv/../']) | list }}
       loop_control:
         loop_var: twenty_test_reject
+
+    - name: Reject a managed directory that equals or contains another
+      ansible.builtin.include_tasks: reject_overlap.yml
+      loop:
+        - {project: /srv/twenty, storage: /srv/twenty, redis: ''}
+        - {project: /srv/twenty, storage: /srv/data, redis: /srv/data}
+        - {project: /srv/twenty, storage: /srv/data, redis: /srv/data/redis}
+        - {project: /srv/twenty, storage: /srv/twenty/storage, redis: ''}
+      loop_control:
+        loop_var: twenty_test_overlap
