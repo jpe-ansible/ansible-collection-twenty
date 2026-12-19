@@ -12,7 +12,7 @@
     path: "{{ twenty_local_storage_path }}"
     state: directory
     owner: "{{ twenty_local_storage_owner }}"
-    group: "{{ twenty_local_storage_owner }}"
+    group: "{{ twenty_local_storage_group }}"
     mode: '0750'
   when: twenty_local_storage_path | length > 0
 
