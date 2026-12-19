@@ -15,5 +15,6 @@
         - { postgres: true, redis: false, name: local_redis, email_driver: smtp }
         - { postgres: false, redis: true, name: local_postgres, email_driver: smtp }
         - { postgres: false, redis: false, name: local, email_driver: logger }
+        - { postgres: true, redis: false, name: bind_storage, email_driver: logger, bind: true }
       loop_control:
         loop_var: twenty_case

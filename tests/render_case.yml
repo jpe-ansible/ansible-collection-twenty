@@ -11,6 +11,9 @@
     twenty_owner: "{{ ansible_facts.user_id }}"
     twenty_group: "{{ ansible_facts.user_gid }}"
     twenty_bind_address: 127.0.0.2
+    twenty_local_storage_path: "{{ (twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/storage') if twenty_case.bind | default(false) else '' }}"
+    twenty_local_storage_owner: "{{ ansible_facts.user_id }}"
+    twenty_redis_data_path: "{{ (twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/redis') if twenty_case.bind | default(false) else '' }}"
     twenty_port: 13000
     twenty_email_driver: "{{ twenty_case.email_driver }}"
     twenty_email_smtp_host: "{{ 'smtp.example.test' if twenty_case.email_driver == 'smtp' else '' }}"
@@ -79,6 +82,16 @@
       - twenty_case.redis or twenty_render.services.redis.volumes[0].target == '/data'
       - twenty_case.redis or twenty_render.services.redis.ports is not defined
       - twenty_case.postgres or twenty_render.services.db.ports is not defined
+      - twenty_render.services.worker.volumes == twenty_render.services.server.volumes
+      - (twenty_case.bind | default(false)) or twenty_render.services.server.volumes[0].type == 'volume'
+      - >-
+        not (twenty_case.bind | default(false)) or (
+          twenty_render.services.server.volumes | length == 1
+          and twenty_render.services.server.volumes[0].type == 'bind'
+          and twenty_render.services.server.volumes[0].source == twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/storage'
+          and twenty_render.services.server.volumes[0].target == '/app/packages/twenty-server/.local-storage'
+          and twenty_render.services.redis.volumes[0].type == 'bind'
+          and twenty_render.services.redis.volumes[0].source == twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/redis')
     quiet: true
   vars:
     twenty_render: "{{ twenty_test_compose.stdout | from_json }}"

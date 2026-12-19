@@ -28,6 +28,12 @@ services:
         protocol: tcp
     environment: !override
 {{ server_env | to_nice_yaml(indent=2) | replace('$', '$$') | indent(6, true) }}
+{% if twenty_local_storage_path | length > 0 %}
+    volumes: !override
+      - type: bind
+        source: {{ twenty_local_storage_path | to_json }}
+        target: /app/packages/twenty-server/.local-storage
+{% endif %}
 {% if twenty_external_postgres and twenty_external_redis %}
     depends_on: !override {}
 {% else %}
@@ -47,6 +53,12 @@ services:
       driver: {{ twenty_compose_log_driver | to_json }}
     environment: !override
 {{ worker_env | to_nice_yaml(indent=2) | replace('$', '$$') | indent(6, true) }}
+{% if twenty_local_storage_path | length > 0 %}
+    volumes: !override
+      - type: bind
+        source: {{ twenty_local_storage_path | to_json }}
+        target: /app/packages/twenty-server/.local-storage
+{% endif %}
     depends_on: !override
       server:
         condition: service_healthy
@@ -79,7 +91,13 @@ services:
 {% else %}
     command: [redis-server, --maxmemory-policy, noeviction, --appendonly, 'yes']
     volumes:
+{% if twenty_redis_data_path | length > 0 %}
+      - type: bind
+        source: {{ twenty_redis_data_path | to_json }}
+        target: /data
+{% else %}
       - redis-data:/data
+{% endif %}
 {% endif %}
 volumes:
   redis-data:

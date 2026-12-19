@@ -15,6 +15,11 @@ twenty_owner: root
 twenty_group: root
 twenty_external_postgres: true
 twenty_external_redis: false
+# Host directories bind-mounted in place of the upstream named volumes; empty keeps the named volume.
+twenty_local_storage_path: ""
+# The upstream image runs as UID 1000, which must own the local storage directory.
+twenty_local_storage_owner: "1000"
+twenty_redis_data_path: ""
 twenty_compose_log_driver: journald
 twenty_email_driver: logger
 twenty_email_smtp_host: ''

@@ -61,10 +61,13 @@ worker's healthy-server dependency is satisfied.
 | `twenty_compose_url` | Official release-tag URL | URL of the unmodified upstream Compose file |
 | `twenty_compose_sha256` | `75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a` | SHA-256 of the upstream Compose file |
 | `twenty_project_name` | `twenty` | Unique Docker Compose project name |
-| `twenty_project_dir` | `/opt/twenty` | Absolute directory for project files and local data |
+| `twenty_project_dir` | `/opt/twenty` | Absolute directory for project files |
 | `twenty_bind_address` | `127.0.0.1` | Address for the only published port |
 | `twenty_port` | `3000` | Host port; container port remains 3000 |
 | `twenty_owner` / `twenty_group` | `root` | Owner and group for managed files |
+| `twenty_local_storage_path` | `''` | Absolute host directory bind-mounted as local storage for server and worker; empty keeps the upstream named volume |
+| `twenty_local_storage_owner` | `1000` | Owner and group of that directory; the upstream image runs as UID 1000 |
+| `twenty_redis_data_path` | `''` | Absolute host directory bind-mounted as local Redis data; empty keeps a named volume |
 | `twenty_external_postgres` | `true` | Require `PG_DATABASE_URL`; disable upstream local database |
 | `twenty_external_redis` | `false` | When true, require `REDIS_URL` and disable local Redis |
 | `twenty_postgres_user` | `twenty` | User for the local PostgreSQL service |
@@ -132,8 +135,9 @@ manual upgrade, update `twenty_version`, `twenty_image_digest`, and
 official file at `twenty_compose_url`, review the corresponding upstream release,
 and run the render contract and Molecule idempotence checks before deployment.
 
-Before upgrades or restores, back up the database, the local-storage Compose
-volume when `STORAGE_TYPE=local`, and the application secrets. Use a consistent
+Before upgrades or restores, back up the database, local storage when
+`STORAGE_TYPE=local` (the `twenty_local_storage_path` directory, or the upstream
+named volume when that is empty), and the application secrets. Use a consistent
 provider backup for external databases. Restore the database and volume from the
 same backup point with matching secrets, then start the generated Compose project.
 For external object storage, use its versioned or snapshot backup.

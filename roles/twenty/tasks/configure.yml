@@ -7,6 +7,23 @@
     group: "{{ twenty_group }}"
     mode: '0700'
 
+- name: Create Twenty local storage directory
+  ansible.builtin.file:
+    path: "{{ twenty_local_storage_path }}"
+    state: directory
+    owner: "{{ twenty_local_storage_owner }}"
+    group: "{{ twenty_local_storage_owner }}"
+    mode: '0750'
+  when: twenty_local_storage_path | length > 0
+
+# Redis's entrypoint takes ownership of its data directory on start.
+- name: Create Redis data directory
+  ansible.builtin.file:
+    path: "{{ twenty_redis_data_path }}"
+    state: directory
+    mode: '0700'
+  when: twenty_redis_data_path | length > 0 and not twenty_external_redis
+
 - name: Download unmodified upstream Compose release
   ansible.builtin.get_url:
     url: "{{ twenty_compose_url }}"
