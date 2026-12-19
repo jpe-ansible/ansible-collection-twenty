@@ -37,5 +37,6 @@
         - {project: /srv/twenty, storage: /srv/data, redis: /srv/data}
         - {project: /srv/twenty, storage: /srv/data, redis: /srv/data/redis}
         - {project: /srv/twenty, storage: /srv/twenty/storage, redis: ''}
+        - {project: '/srv/a|/srv', storage: '/srv/a|/srv/sub', redis: ''}
       loop_control:
         loop_var: twenty_test_overlap

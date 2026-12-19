@@ -9,9 +9,7 @@
       - twenty_redis_data_path | length == 0 or twenty_redis_data_path is match(twenty_managed_path_pattern)
       # Each managed directory is distinct and none sits inside another.
       - twenty_managed_dirs | length == twenty_managed_dirs | unique | length
-      - >-
-        twenty_managed_dirs | product(twenty_managed_dirs) | map('join', '|')
-        | select('match', twenty_nested_pair_pattern) | list | length == 0
+      - twenty_nested_dirs | length == 0
       - twenty_port > 0
       - twenty_port < 65536
       - twenty_wait_timeout > 0
@@ -37,8 +35,15 @@
     twenty_managed_dirs: >-
       {{ ([twenty_project_dir, twenty_local_storage_path, twenty_redis_data_path]
           | reject('equalto', '') | map('regex_replace', '/+$', '') | list) }}
-    # "a|a/b": the second directory is inside the first.
-    twenty_nested_pair_pattern: '^([^|]+)[|]\1/'
+    # Every managed directory that sits inside another one.
+    twenty_nested_dirs: >-
+      {%- set nested = [] -%}
+      {%- for outer in twenty_managed_dirs -%}
+      {%- for inner in twenty_managed_dirs if inner != outer and (inner ~ '/').startswith(outer ~ '/') -%}
+      {%- set _ = nested.append(inner) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ nested }}
   no_log: true
 
 - name: Validate bootstrap user and API key entries
