@@ -5,7 +5,7 @@
   gather_facts: true
   vars:
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
-    twenty_test_root: "{{ playbook_dir }}/../.omo/evidence/render"
+    twenty_test_root: "{{ playbook_dir | dirname }}/.omo/evidence/render"
     twenty_compose_command: [docker, compose]
   tasks:
     - name: Exercise every dependency combination
