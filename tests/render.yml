@@ -26,7 +26,7 @@
         twenty_test_bad_path: "{{ twenty_test_reject[1] }}"
       loop: >-
         {{ ['twenty_project_dir', 'twenty_local_storage_path', 'twenty_redis_data_path']
-           | product(['/', '/.', '/..', '/srv/../']) | list }}
+           | product(['/', '/.', '/..', '/srv/../', '/srv/$HOME']) | list }}
       loop_control:
         loop_var: twenty_test_reject
 

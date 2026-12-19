@@ -31,8 +31,9 @@
       - not twenty_bootstrap_enabled or twenty_bootstrap_workspace_name | length > 0
     quiet: true
   vars:
-    # An absolute path below the root with no "." or ".." segment.
-    twenty_managed_path_pattern: '^(/(?![.]{1,2}(/|$))[^/]+)+/?$'
+    # An absolute path below the root with no "." or ".." segment and no "$",
+    # which Compose would interpolate in a bind source.
+    twenty_managed_path_pattern: '^(/(?![.]{1,2}(/|$))[^/$]+)+/?$'
     twenty_managed_dirs: >-
       {{ ([twenty_project_dir, twenty_local_storage_path, twenty_redis_data_path]
           | reject('equalto', '') | map('regex_replace', '/+$', '') | list) }}
