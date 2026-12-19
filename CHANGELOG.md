@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.3.0...0.4.0) (2026-12-19)
+
+
+### Features
+
+* **twenty:** bind-mount local storage and Redis data on host paths ([#5](https://github.com/jpe-ansible/ansible-collection-twenty/issues/5)) ([fd53aa9](https://github.com/jpe-ansible/ansible-collection-twenty/commit/fd53aa98bbde5885dee0f767f10afd9a4c73723f))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.2.0...0.3.0) (2026-12-19)
 
 
