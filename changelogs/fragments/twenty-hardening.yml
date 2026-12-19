@@ -1,3 +1,4 @@
+---
 minor_changes:
   - Pin the Twenty release image by tag and digest, add logger email defaults, and configure Compose journald logging.
   - Add opt-in, idempotent API bootstrap for the first server admin, invited workspace admins, and named API key records.
