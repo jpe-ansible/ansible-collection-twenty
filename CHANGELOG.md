@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.2.0...0.3.0) (2026-12-19)
+
+
+### Features
+
+* **twenty:** harden deployment and add account bootstrap ([#3](https://github.com/jpe-ansible/ansible-collection-twenty/issues/3)) ([004a93f](https://github.com/jpe-ansible/ansible-collection-twenty/commit/004a93f64a7c70224d15892fd751cc2ea28a5436))
+
 ## [0.2.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.1.0...0.2.0) (2026-12-17)
 
 
