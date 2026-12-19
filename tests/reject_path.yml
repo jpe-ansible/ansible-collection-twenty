@@ -6,9 +6,9 @@
         name: twenty
         tasks_from: validate
       vars:
-        twenty_project_dir: "{{ '/' if twenty_test_path_var == 'twenty_project_dir' else twenty_test_root ~ '/reject' }}"
-        twenty_local_storage_path: "{{ '/' if twenty_test_path_var == 'twenty_local_storage_path' else '' }}"
-        twenty_redis_data_path: "{{ '/' if twenty_test_path_var == 'twenty_redis_data_path' else '' }}"
+        twenty_project_dir: "{{ twenty_test_bad_path if twenty_test_path_var == 'twenty_project_dir' else twenty_test_root ~ '/reject' }}"
+        twenty_local_storage_path: "{{ twenty_test_bad_path if twenty_test_path_var == 'twenty_local_storage_path' else '' }}"
+        twenty_redis_data_path: "{{ twenty_test_bad_path if twenty_test_path_var == 'twenty_redis_data_path' else '' }}"
         twenty_external_postgres: true
         twenty_environment:
           APP_SECRET: test-only-secret-with-at-least-32-characters
@@ -27,4 +27,4 @@
   ansible.builtin.assert:
     that:
       - not twenty_test_root_accepted
-    fail_msg: "{{ twenty_test_path_var }} accepted the filesystem root."
+    fail_msg: "{{ twenty_test_path_var }} accepted {{ twenty_test_bad_path }}."

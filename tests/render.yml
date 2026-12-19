@@ -19,8 +19,13 @@
       loop_control:
         loop_var: twenty_case
 
-    - name: Reject the filesystem root as a data path
+    - name: Reject paths that resolve to or climb out of a directory
       ansible.builtin.include_tasks: reject_path.yml
-      loop: [twenty_project_dir, twenty_local_storage_path, twenty_redis_data_path]
+      vars:
+        twenty_test_path_var: "{{ twenty_test_reject[0] }}"
+        twenty_test_bad_path: "{{ twenty_test_reject[1] }}"
+      loop: >-
+        {{ ['twenty_project_dir', 'twenty_local_storage_path', 'twenty_redis_data_path']
+           | product(['/', '/.', '/..', '/srv/../']) | list }}
       loop_control:
-        loop_var: twenty_test_path_var
+        loop_var: twenty_test_reject
