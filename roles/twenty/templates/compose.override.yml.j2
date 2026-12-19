@@ -2,12 +2,25 @@
 {% if not twenty_external_postgres %}
 {% set _ = base.update({'PG_DATABASE_URL': 'postgres://' ~ twenty_postgres_user ~ ':' ~ (twenty_environment.PG_DATABASE_PASSWORD | urlencode | replace('/', '%2F')) ~ '@db:5432/' ~ twenty_postgres_database}) %}
 {% endif %}
-{% set server_env = base | combine(twenty_environment) %}
+{% set role_env = {
+  'EMAIL_DRIVER': twenty_email_driver,
+  'IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS': twenty_is_workspace_creation_limited_to_server_admins | string | lower,
+  'IS_MULTIWORKSPACE_ENABLED': twenty_is_multiworkspace_enabled | string | lower
+} %}
+{% if twenty_email_driver == 'smtp' %}
+{% set _ = role_env.update({'EMAIL_SMTP_HOST': twenty_email_smtp_host, 'EMAIL_SMTP_PORT': twenty_email_smtp_port | string}) %}
+{% if twenty_email_smtp_user | length > 0 %}
+{% set _ = role_env.update({'EMAIL_SMTP_USER': twenty_email_smtp_user, 'EMAIL_SMTP_PASSWORD': twenty_email_smtp_password}) %}
+{% endif %}
+{% endif %}
+{% set server_env = base | combine(twenty_environment) | combine(role_env) %}
 {% set worker_env = server_env | combine({'DISABLE_DB_MIGRATIONS': 'true', 'DISABLE_CRON_JOBS_REGISTRATION': 'true'}) %}
 # Managed by Ansible. Requires Docker Compose 2.24.4 or newer.
 services:
   server:
-    image: {{ ('twentycrm/twenty:' ~ twenty_version) | to_json }}
+    image: {{ ('twentycrm/twenty:' ~ twenty_version ~ '@' ~ twenty_image_digest) | to_json }}
+    logging:
+      driver: {{ twenty_compose_log_driver | to_json }}
     ports: !override
       - host_ip: {{ twenty_bind_address | to_json }}
         published: {{ twenty_port | string | to_json }}
@@ -29,7 +42,9 @@ services:
 {% endif %}
 {% endif %}
   worker:
-    image: {{ ('twentycrm/twenty:' ~ twenty_version) | to_json }}
+    image: {{ ('twentycrm/twenty:' ~ twenty_version ~ '@' ~ twenty_image_digest) | to_json }}
+    logging:
+      driver: {{ twenty_compose_log_driver | to_json }}
     environment: !override
 {{ worker_env | to_nice_yaml(indent=2) | replace('$', '$$') | indent(6, true) }}
     depends_on: !override
@@ -44,6 +59,8 @@ services:
         condition: service_healthy
 {% endif %}
   db:
+    logging:
+      driver: {{ twenty_compose_log_driver | to_json }}
 {% if twenty_external_postgres %}
     profiles: [twenty-local-postgres-disabled]
 {% else %}
@@ -55,6 +72,8 @@ services:
       test: [CMD-SHELL, {{ ('pg_isready -U ' ~ twenty_postgres_user ~ ' -h localhost -d ' ~ twenty_postgres_database) | to_json }}]
 {% endif %}
   redis:
+    logging:
+      driver: {{ twenty_compose_log_driver | to_json }}
 {% if twenty_external_redis %}
     profiles: [twenty-local-redis-disabled]
 {% else %}

@@ -1,0 +1,241 @@
+---
+- name: Check whether the requested admin user already exists
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        query CheckUserExists($email: String!, $captchaToken: String) {
+          checkUserExists(email: $email, captchaToken: $captchaToken) { exists }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin.email }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_named_user_check
+  changed_when: false
+  failed_when: >-
+    twenty_bootstrap_named_user_check.status != 200 or
+    twenty_bootstrap_named_user_check.json.errors is defined
+  no_log: true
+
+- name: Sign in an existing requested admin user
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignIn($email: String!, $password: String!, $captchaToken: String) {
+          signIn(email: $email, password: $password, captchaToken: $captchaToken) {
+            availableWorkspaces {
+              availableWorkspacesForSignIn { id }
+            }
+          }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin.email }}"
+        password: "{{ twenty_bootstrap_admin.password }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_named_user_signin
+  changed_when: false
+  when: twenty_bootstrap_named_user_check.json.data.checkUserExists.exists
+  failed_when: >-
+    twenty_bootstrap_named_user_signin.status != 200 or
+    twenty_bootstrap_named_user_signin.json.errors is defined
+  no_log: true
+
+- name: Record whether the requested admin is already a workspace member
+  ansible.builtin.set_fact:
+    twenty_bootstrap_named_user_is_member: >-
+      {{ twenty_bootstrap_named_user_signin.json.data.signIn.availableWorkspaces.availableWorkspacesForSignIn
+         | selectattr('id', 'equalto', twenty_bootstrap_workspace_id) | list | length > 0 }}
+  when: twenty_bootstrap_named_user_check.json.data.checkUserExists.exists
+  no_log: true
+
+- name: List pending workspace invitations before sending another
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: query { findWorkspaceInvitations { id email roleId } }
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ twenty_bootstrap_access_token }}"
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_pending_invitations
+  changed_when: false
+  when: >-
+    not twenty_bootstrap_named_user_check.json.data.checkUserExists.exists or
+    not twenty_bootstrap_named_user_is_member | default(false)
+  failed_when: >-
+    twenty_bootstrap_pending_invitations.status != 200 or
+    twenty_bootstrap_pending_invitations.json.errors is defined
+  no_log: true
+
+- name: Send the requested admin invitation when none is pending
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SendInvitations($emails: [String!]!, $roleId: UUID) {
+          sendInvitations(emails: $emails, roleId: $roleId) {
+            success
+            errors
+          }
+        }
+      variables:
+        emails: ["{{ twenty_bootstrap_admin.email }}"]
+        roleId: "{{ twenty_bootstrap_admin.role_id }}"
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ twenty_bootstrap_access_token }}"
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_invitation_sent
+  changed_when: true
+  when:
+    - not twenty_bootstrap_named_user_is_member | default(false)
+    - >-
+      twenty_bootstrap_admin.email | lower not in
+      (twenty_bootstrap_pending_invitations.json.data.findWorkspaceInvitations
+       | map(attribute='email') | map('lower') | list)
+  failed_when: >-
+    twenty_bootstrap_invitation_sent.status != 200 or
+    twenty_bootstrap_invitation_sent.json.errors is defined or
+    not twenty_bootstrap_invitation_sent.json.data.sendInvitations.success
+  no_log: true
+
+- name: Sign in the requested admin to obtain its personal invitation token
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignIn($email: String!, $password: String!, $captchaToken: String) {
+          signIn(email: $email, password: $password, captchaToken: $captchaToken) {
+            availableWorkspaces {
+              availableWorkspacesForSignUp { id personalInviteToken }
+            }
+          }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin.email }}"
+        password: "{{ twenty_bootstrap_admin.password }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_named_user_auth
+  changed_when: false
+  when:
+    - twenty_bootstrap_named_user_check.json.data.checkUserExists.exists
+    - not twenty_bootstrap_named_user_is_member | default(false)
+  failed_when: >-
+    twenty_bootstrap_named_user_auth.status != 200 or
+    twenty_bootstrap_named_user_auth.json.errors is defined
+  no_log: true
+
+- name: Sign up the requested admin to obtain its personal invitation token
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignUp($email: String!, $password: String!, $captchaToken: String) {
+          signUp(email: $email, password: $password, captchaToken: $captchaToken) {
+            availableWorkspaces {
+              availableWorkspacesForSignUp { id personalInviteToken }
+            }
+          }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin.email }}"
+        password: "{{ twenty_bootstrap_admin.password }}"
+        captchaToken: "{{ twenty_bootstrap_captcha_token | default(none, true) }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_named_user_auth
+  changed_when: true
+  when:
+    - not twenty_bootstrap_named_user_check.json.data.checkUserExists.exists
+    - not twenty_bootstrap_named_user_is_member | default(false)
+  failed_when: >-
+    twenty_bootstrap_named_user_auth.status != 200 or
+    twenty_bootstrap_named_user_auth.json.errors is defined
+  no_log: true
+
+- name: Complete the invitation and join the requested admin to the workspace
+  vars:
+    twenty_bootstrap_named_user_invite_token: >-
+      {{ twenty_bootstrap_named_user_auth.json.data[
+         ('signIn' if twenty_bootstrap_named_user_check.json.data.checkUserExists.exists else 'signUp')
+         ].availableWorkspaces.availableWorkspacesForSignUp
+         | selectattr('id', 'equalto', twenty_bootstrap_workspace_id)
+         | map(attribute='personalInviteToken') | first }}
+  ansible.builtin.uri:
+    url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
+    method: POST
+    body_format: json
+    body:
+      query: >-
+        mutation SignUpInWorkspace(
+          $email: String!,
+          $password: String!,
+          $workspaceId: UUID,
+          $personalInviteToken: String!
+        ) {
+          signUpInWorkspace(
+            email: $email,
+            password: $password,
+            workspaceId: $workspaceId,
+            workspacePersonalInviteToken: $personalInviteToken
+          ) { workspace { id } }
+        }
+      variables:
+        email: "{{ twenty_bootstrap_admin.email }}"
+        password: "{{ twenty_bootstrap_admin.password }}"
+        workspaceId: "{{ twenty_bootstrap_workspace_id }}"
+        personalInviteToken: "{{ twenty_bootstrap_named_user_invite_token }}"
+    headers:
+      Content-Type: application/json
+    status_code: [200]
+    follow_redirects: none
+    validate_certs: true
+  register: twenty_bootstrap_named_user_joined
+  changed_when: true
+  when: not twenty_bootstrap_named_user_is_member | default(false)
+  failed_when: >-
+    twenty_bootstrap_named_user_joined.status != 200 or
+    twenty_bootstrap_named_user_joined.json.errors is defined
+  no_log: true
+
+- name: Register the requested admin user bootstrap result
+  ansible.builtin.set_fact:
+    twenty_bootstrap_result: >-
+      {{ twenty_bootstrap_result | combine({'additional_admins':
+         twenty_bootstrap_result.additional_admins + [twenty_bootstrap_admin.email]}) }}
+  no_log: true

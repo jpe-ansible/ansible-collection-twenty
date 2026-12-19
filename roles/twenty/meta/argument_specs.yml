@@ -1,0 +1,158 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy and optionally bootstrap Twenty CRM.
+    options:
+      twenty_version:
+        type: str
+        required: false
+        description: Stable Twenty release tag used for the upstream Compose file and image.
+      twenty_image_digest:
+        type: str
+        required: false
+        description: Immutable Docker Hub image index digest paired with twenty_version.
+      twenty_compose_url:
+        type: str
+        required: false
+        description: URL of the unmodified upstream Compose file.
+      twenty_compose_sha256:
+        type: str
+        required: false
+        description: SHA-256 checksum of the unmodified upstream Compose file.
+      twenty_project_name:
+        type: str
+        required: false
+        description: Docker Compose project name.
+      twenty_project_dir:
+        type: str
+        required: false
+        description: Absolute path where Compose files and application state are managed.
+      twenty_bind_address:
+        type: str
+        required: false
+        description: Host address to which the Twenty web port is published.
+      twenty_port:
+        type: int
+        required: false
+        description: Host TCP port published for the Twenty web service.
+      twenty_owner:
+        type: str
+        required: false
+        description: Owner of managed files and directories.
+      twenty_group:
+        type: str
+        required: false
+        description: Group of managed files and directories.
+      twenty_external_postgres:
+        type: bool
+        required: false
+        description: Use an externally managed PostgreSQL database when true.
+      twenty_external_redis:
+        type: bool
+        required: false
+        description: Use an externally managed Redis instance when true.
+      twenty_compose_log_driver:
+        type: str
+        required: false
+        description: Docker logging driver configured for every Compose service.
+      twenty_email_driver:
+        type: str
+        required: false
+        choices: [logger, smtp]
+        description: Twenty email driver; logger records messages without requiring SMTP.
+      twenty_email_smtp_host:
+        type: str
+        required: false
+        description: SMTP server hostname, used only when twenty_email_driver is smtp.
+      twenty_email_smtp_port:
+        type: int
+        required: false
+        description: SMTP server port, used only when twenty_email_driver is smtp.
+      twenty_email_smtp_user:
+        type: str
+        required: false
+        description: Optional SMTP authentication user.
+      twenty_email_smtp_password:
+        type: str
+        required: false
+        description: Optional SMTP authentication password.
+      twenty_is_workspace_creation_limited_to_server_admins:
+        type: bool
+        required: false
+        description: Restrict workspace creation to server admins.
+      twenty_is_multiworkspace_enabled:
+        type: bool
+        required: false
+        description: Enable multiple workspaces in this Twenty instance.
+      twenty_environment:
+        type: dict
+        required: false
+        description: Additional Twenty environment variables; values must be strings.
+      twenty_postgres_user:
+        type: str
+        required: false
+        description: PostgreSQL user for the local database service.
+      twenty_postgres_database:
+        type: str
+        required: false
+        description: Database name for the local PostgreSQL service.
+      twenty_wait_timeout:
+        type: int
+        required: false
+        description: Maximum seconds to wait for Compose health checks.
+      twenty_bootstrap_enabled:
+        type: bool
+        required: false
+        description: Run API-based first-admin, additional-admin, and API-key bootstrap.
+      twenty_bootstrap_admin_email:
+        type: str
+        required: false
+        description: Email for the first break-glass server admin.
+      twenty_bootstrap_admin_password:
+        type: str
+        required: false
+        description: Password for the first break-glass server admin.
+      twenty_bootstrap_workspace_name:
+        type: str
+        required: false
+        description: Display name for the first workspace created during bootstrap.
+      twenty_bootstrap_captcha_token:
+        type: str
+        required: false
+        description: Optional CAPTCHA token for deployments that require it on sign-up.
+      twenty_bootstrap_admin_users:
+        type: list
+        required: false
+        elements: dict
+        description: Additional users to invite into the workspace with their chosen role IDs.
+        options:
+          email:
+            type: str
+            required: true
+            description: Email address of the invited user.
+          password:
+            type: str
+            required: true
+            description: Password used to complete the invitation sign-up.
+          role_id:
+            type: str
+            required: true
+            description: Existing workspace admin role ID assigned to this invitation.
+      twenty_bootstrap_api_keys:
+        type: list
+        required: false
+        elements: dict
+        description: Named API key records to create with the selected role and expiry.
+        options:
+          name:
+            type: str
+            required: true
+            description: Name used to identify the API key record.
+          role_id:
+            type: str
+            required: true
+            description: Existing API key role ID assigned to the key.
+          expires_at:
+            type: str
+            required: true
+            description: ISO 8601 expiry timestamp for the API key.

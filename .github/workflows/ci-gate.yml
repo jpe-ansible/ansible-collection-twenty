@@ -30,6 +30,10 @@ jobs:
       repository_test_command: |
         python -m pip install -r requirements-ci.txt
         ansible-galaxy collection install -r requirements.yml
+        sanity_source="${RUNNER_TEMP}/ansible_collections/jacobpevans/twenty"
+        mkdir -p "$sanity_source"
+        git archive HEAD | tar -x -C "$sanity_source"
+        (cd "$sanity_source" && ansible-test sanity --docker)
         ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/syntax.yml --syntax-check
 
   gate:

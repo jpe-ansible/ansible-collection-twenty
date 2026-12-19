@@ -1,7 +1,9 @@
 ---
-# Upstream release: https://github.com/twentyhq/twenty/releases/tag/twenty/v2.70.0
+# Upstream release: https://github.com/twentyhq/twenty/releases/tag/twenty/v2.73.0
 # SHA-256 computed from the unmodified official release-tag Compose file.
-twenty_version: v2.70.0
+# renovate: datasource=docker depName=twentycrm/twenty versioning=semver-coerced
+twenty_version: v2.73.0
+twenty_image_digest: sha256:b9fe2e76c26eba1fbe0b1ef52933f56c05aeabb3c1373ef6b8efafdd607290ca
 twenty_compose_url: >-
   https://raw.githubusercontent.com/twentyhq/twenty/twenty/{{ twenty_version }}/packages/twenty-docker/docker-compose.yml
 twenty_compose_sha256: 75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a
@@ -13,8 +15,23 @@ twenty_owner: root
 twenty_group: root
 twenty_external_postgres: true
 twenty_external_redis: false
+twenty_compose_log_driver: journald
+twenty_email_driver: logger
+twenty_email_smtp_host: ''
+twenty_email_smtp_port: 587
+twenty_email_smtp_user: ''
+twenty_email_smtp_password: ''
+twenty_is_workspace_creation_limited_to_server_admins: true
+twenty_is_multiworkspace_enabled: false
 # Supply APP_SECRET, SERVER_URL and connection/storage/mail settings at runtime.
 twenty_environment: {}
 twenty_postgres_user: twenty
 twenty_postgres_database: twenty
 twenty_wait_timeout: 600
+twenty_bootstrap_enabled: false
+twenty_bootstrap_admin_email: ''
+twenty_bootstrap_admin_password: ''
+twenty_bootstrap_workspace_name: ''
+twenty_bootstrap_captcha_token: ''
+twenty_bootstrap_admin_users: []
+twenty_bootstrap_api_keys: []

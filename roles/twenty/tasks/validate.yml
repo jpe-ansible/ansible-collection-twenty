@@ -5,16 +5,47 @@
       - twenty_environment is mapping
       - twenty_project_name is match('^[a-z0-9][a-z0-9_-]*$')
       - twenty_project_dir is match('^/')
-      - twenty_port | int > 0
-      - twenty_port | int < 65536
+      - twenty_port > 0
+      - twenty_port < 65536
+      - twenty_wait_timeout > 0
       - twenty_bind_address | length > 0
       - twenty_compose_sha256 is match('^[a-f0-9]{64}$')
       - twenty_version is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
-      - twenty_external_postgres is boolean
-      - twenty_external_redis is boolean
+      - twenty_image_digest is match('^sha256:[a-f0-9]{64}$')
       - twenty_postgres_user is match('^[a-z][a-z0-9_]*$')
       - twenty_postgres_database is match('^[a-z][a-z0-9_]*$')
+      - twenty_email_driver != 'smtp' or twenty_email_smtp_host | length > 0
+      - twenty_email_smtp_port > 0
+      - twenty_email_smtp_port < 65536
+      - twenty_email_smtp_user | length == 0 or twenty_email_smtp_password | length > 0
+      - twenty_email_smtp_password | length == 0 or twenty_email_smtp_user | length > 0
+      - not twenty_bootstrap_enabled or twenty_bootstrap_admin_email is match('^[^@ ]+@[^@ ]+\.[^@ ]+$')
+      - not twenty_bootstrap_enabled or twenty_bootstrap_admin_password | length >= 16
+      - not twenty_bootstrap_enabled or twenty_bootstrap_workspace_name | length > 0
     quiet: true
+  no_log: true
+
+- name: Validate bootstrap user and API key entries
+  ansible.builtin.assert:
+    that:
+      - item.email is match('^[^@ ]+@[^@ ]+\.[^@ ]+$')
+      - item.password | length >= 16
+      - item.role_id is match('^[0-9a-fA-F-]{36}$')
+    quiet: true
+  loop: "{{ twenty_bootstrap_admin_users }}"
+  when: twenty_bootstrap_enabled
+  no_log: true
+
+- name: Validate bootstrap API key entries
+  ansible.builtin.assert:
+    that:
+      - item.name | length > 0
+      - item.role_id is match('^[0-9a-fA-F-]{36}$')
+      - item.expires_at is match('^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}')
+    quiet: true
+  loop: "{{ twenty_bootstrap_api_keys }}"
+  when: twenty_bootstrap_enabled
+  no_log: true
 
 - name: Require application secrets and dependency settings
   ansible.builtin.assert:

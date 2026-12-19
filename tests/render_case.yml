@@ -12,14 +12,16 @@
     twenty_group: "{{ ansible_facts.user_gid }}"
     twenty_bind_address: 127.0.0.2
     twenty_port: 13000
+    twenty_email_driver: "{{ twenty_case.email_driver }}"
+    twenty_email_smtp_host: "{{ 'smtp.example.test' if twenty_case.email_driver == 'smtp' else '' }}"
+    twenty_email_smtp_user: "{{ 'test-user' if twenty_case.email_driver == 'smtp' else '' }}"
+    twenty_email_smtp_password: "{{ 'test-${SMTP_PASSWORD}-literal' if twenty_case.email_driver == 'smtp' else '' }}"
     twenty_environment: >-
       {{ {'APP_SECRET': 'test-only-secret-with-at-least-32-characters',
           'SERVER_URL': 'https://crm.example.test',
           'STORAGE_TYPE': 's3', 'STORAGE_S3_NAME': 'test-bucket',
           'STORAGE_S3_REGION': 'test-region', 'STORAGE_S3_ENDPOINT': 'https://s3.example.test',
-          'STORAGE_S3_ACCESS_KEY_ID': 'test-access', 'STORAGE_S3_SECRET_ACCESS_KEY': 'test-$-secret',
-          'EMAIL_DRIVER': 'smtp', 'EMAIL_SMTP_HOST': 'smtp.example.test',
-          'EMAIL_SMTP_PASSWORD': 'test-${SMTP_PASSWORD}-literal'}
+          'STORAGE_S3_ACCESS_KEY_ID': 'test-access', 'STORAGE_S3_SECRET_ACCESS_KEY': 'test-$-secret'}
          | combine(twenty_case.postgres | ternary(
            {'PG_DATABASE_URL': 'postgres://test:test@database.example.test/twenty'},
            {'PG_DATABASE_PASSWORD': 'test-only-long-password'}))
@@ -48,8 +50,12 @@
   ansible.builtin.assert:
     that:
       - twenty_test_compose.stderr | length == 0
-      - twenty_render.services.server.image == 'twentycrm/twenty:v2.70.0'
+      - twenty_render.services.server.image == 'twentycrm/twenty:v2.73.0@sha256:b9fe2e76c26eba1fbe0b1ef52933f56c05aeabb3c1373ef6b8efafdd607290ca'
       - twenty_render.services.worker.image == twenty_render.services.server.image
+      - twenty_render.services.server.logging.driver == 'journald'
+      - twenty_render.services.worker.logging.driver == 'journald'
+      - (twenty_case.postgres or twenty_render.services.db.logging.driver == 'journald')
+      - (twenty_case.redis or twenty_render.services.redis.logging.driver == 'journald')
       - twenty_render.services.worker.depends_on.server.condition == 'service_healthy'
       - twenty_render.services.server.healthcheck.test | length > 0
       - twenty_render.services.server.ports | length == 1
@@ -58,9 +64,13 @@
       - twenty_render.services.worker.environment.DISABLE_DB_MIGRATIONS == 'true'
       - twenty_render.services.worker.environment.DISABLE_CRON_JOBS_REGISTRATION == 'true'
       - twenty_render.services.server.environment.DISABLE_DB_MIGRATIONS == 'false'
+      - twenty_render.services.server.environment.EMAIL_DRIVER == twenty_case.email_driver
+      - twenty_render.services.server.environment.IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS == 'true'
+      - twenty_render.services.server.environment.IS_MULTIWORKSPACE_ENABLED == 'false'
       # Compose config serializes dollar escapes for a subsequent Compose load.
       - twenty_render.services.server.environment.STORAGE_S3_SECRET_ACCESS_KEY == 'test-$$-secret'
-      - twenty_render.services.worker.environment.EMAIL_SMTP_PASSWORD == 'test-$${SMTP_PASSWORD}-literal'
+      - (twenty_case.email_driver != 'smtp' or twenty_render.services.worker.environment.EMAIL_SMTP_PASSWORD == 'test-$${SMTP_PASSWORD}-literal')
+      - (twenty_case.email_driver != 'logger' or 'EMAIL_SMTP_HOST' not in twenty_render.services.server.environment)
       - twenty_render.services.worker.environment.PG_DATABASE_URL == twenty_render.services.server.environment.PG_DATABASE_URL
       - twenty_render.services.worker.environment.REDIS_URL == twenty_render.services.server.environment.REDIS_URL
       - ('db' in twenty_render.services) == (not twenty_case.postgres)
