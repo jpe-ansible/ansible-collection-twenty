@@ -61,10 +61,14 @@ worker's healthy-server dependency is satisfied.
 | `twenty_compose_url` | Official release-tag URL | URL of the unmodified upstream Compose file |
 | `twenty_compose_sha256` | `75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a` | SHA-256 of the upstream Compose file |
 | `twenty_project_name` | `twenty` | Unique Docker Compose project name |
-| `twenty_project_dir` | `/opt/twenty` | Absolute directory for project files and local data |
+| `twenty_project_dir` | `/opt/twenty` | Absolute directory for project files |
 | `twenty_bind_address` | `127.0.0.1` | Address for the only published port |
 | `twenty_port` | `3000` | Host port; container port remains 3000 |
 | `twenty_owner` / `twenty_group` | `root` | Owner and group for managed files |
+| `twenty_local_storage_path` | `''` | Absolute host directory bind-mounted as local storage for server and worker; empty keeps the upstream named volume |
+| `twenty_local_storage_owner` | `1000` | Owner of that directory; the upstream image runs as UID 1000 |
+| `twenty_local_storage_group` | `1000` | Group of that directory; the upstream image runs as GID 1000 |
+| `twenty_redis_data_path` | `''` | Absolute host directory bind-mounted as local Redis data; empty keeps a named volume |
 | `twenty_external_postgres` | `true` | Require `PG_DATABASE_URL`; disable upstream local database |
 | `twenty_external_redis` | `false` | When true, require `REDIS_URL` and disable local Redis |
 | `twenty_postgres_user` | `twenty` | User for the local PostgreSQL service |
@@ -104,25 +108,7 @@ Back up databases, object storage, and application secrets before upgrades.
 
 ## Account bootstrap
 
-Bootstrap is off by default. Enable it with the first-admin email and password,
-workspace name, and `twenty_bootstrap_enabled: true`. The role signs in or signs
-up that user, creates the first workspace when needed, and records the result in
-`twenty_bootstrap_result`. Twenty grants the first user full server-admin access;
-API calls and secret-bearing facts use `no_log: true`.
-
-Additional admin users are invited with the supplied workspace `role_id`. Each
-entry needs an email, a password for completing sign-up, and the admin role ID.
-The role checks current membership and pending invitations before changing state.
-Named API key records are created only when no key with the same name exists.
-Their input requires a role ID and ISO 8601 expiry time. Twenty's public
-`createApiKey` GraphQL mutation creates the record but does not return its
-bearer-token secret; this role does not expose a generated token. Use Twenty's
-supported secret-generation workflow separately if a client needs the token.
-
-The bootstrap uses Twenty's public `checkUserExists`, `signIn`, `signUp`,
-`signUpInNewWorkspace`, `signUpInWorkspace`, `findWorkspaceInvitations`,
-`sendInvitations`, and `createApiKey` operations. See the tagged [auth resolver][auth],
-[invitation resolver][invitation], and [API key resolver][api-key].
+The optional API bootstrap is described in the [role guide](roles/twenty/README.md#account-bootstrap).
 
 ## Upgrade, backup, and restore
 
@@ -132,8 +118,9 @@ manual upgrade, update `twenty_version`, `twenty_image_digest`, and
 official file at `twenty_compose_url`, review the corresponding upstream release,
 and run the render contract and Molecule idempotence checks before deployment.
 
-Before upgrades or restores, back up the database, the local-storage Compose
-volume when `STORAGE_TYPE=local`, and the application secrets. Use a consistent
+Before upgrades or restores, back up the database, local storage when
+`STORAGE_TYPE=local` (the `twenty_local_storage_path` directory, or the upstream
+named volume when that is empty), and the application secrets. Use a consistent
 provider backup for external databases. Restore the database and volume from the
 same backup point with matching secrets, then start the generated Compose project.
 For external object storage, use its versioned or snapshot backup.
@@ -201,8 +188,5 @@ idempotence require a Docker host and a real application converge.
 
 License: Apache-2.0. Twenty and its images retain their upstream licenses.
 
-[auth]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/auth/auth.resolver.ts
-[invitation]: https://github.com/twentyhq/twenty/tree/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/workspace-invitation
-[api-key]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/api-key/api-key.resolver.ts
 [email-config]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts
 [email-enum]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/email/enums/email-driver.enum.ts
