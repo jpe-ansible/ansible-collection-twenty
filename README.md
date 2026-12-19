@@ -66,7 +66,8 @@ worker's healthy-server dependency is satisfied.
 | `twenty_port` | `3000` | Host port; container port remains 3000 |
 | `twenty_owner` / `twenty_group` | `root` | Owner and group for managed files |
 | `twenty_local_storage_path` | `''` | Absolute host directory bind-mounted as local storage for server and worker; empty keeps the upstream named volume |
-| `twenty_local_storage_owner` | `1000` | Owner and group of that directory; the upstream image runs as UID 1000 |
+| `twenty_local_storage_owner` | `1000` | Owner of that directory; the upstream image runs as UID 1000 |
+| `twenty_local_storage_group` | `1000` | Group of that directory; the upstream image runs as GID 1000 |
 | `twenty_redis_data_path` | `''` | Absolute host directory bind-mounted as local Redis data; empty keeps a named volume |
 | `twenty_external_postgres` | `true` | Require `PG_DATABASE_URL`; disable upstream local database |
 | `twenty_external_redis` | `false` | When true, require `REDIS_URL` and disable local Redis |
