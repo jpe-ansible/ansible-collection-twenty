@@ -18,3 +18,9 @@
         - { postgres: true, redis: false, name: bind_storage, email_driver: logger, bind: true }
       loop_control:
         loop_var: twenty_case
+
+    - name: Reject the filesystem root as a data path
+      ansible.builtin.include_tasks: reject_path.yml
+      loop: [twenty_project_dir, twenty_local_storage_path, twenty_redis_data_path]
+      loop_control:
+        loop_var: twenty_test_path_var
