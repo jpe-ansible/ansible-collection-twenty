@@ -24,11 +24,20 @@
     mode: '0700'
   when: twenty_redis_data_path | length > 0 and not twenty_external_redis
 
+# The controller downloads the file, so the application host needs no internet route.
 - name: Download unmodified upstream Compose release
-  ansible.builtin.get_url:
-    url: "{{ twenty_compose_url }}"
+  ansible.builtin.set_fact:
+    twenty_compose_content: "{{ lookup('ansible.builtin.url', twenty_compose_url, split_lines=false) }}"
+
+- name: Verify the Compose release checksum
+  ansible.builtin.assert:
+    that: twenty_compose_content | hash('sha256') == twenty_compose_sha256
+    quiet: true
+
+- name: Install unmodified upstream Compose release
+  ansible.builtin.copy:
+    content: "{{ twenty_compose_content }}"
     dest: "{{ twenty_project_dir }}/compose.upstream.yml"
-    checksum: "sha256:{{ twenty_compose_sha256 }}"
     owner: "{{ twenty_owner }}"
     group: "{{ twenty_group }}"
     mode: '0600'
