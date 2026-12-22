@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.0...0.4.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **twenty:** download the Compose release on the controller ([#9](https://github.com/jpe-ansible/ansible-collection-twenty/issues/9)) ([3f6788f](https://github.com/jpe-ansible/ansible-collection-twenty/commit/3f6788fee02e1933dca7236c706abf384310d101))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.3.0...0.4.0) (2026-12-19)
 
 
