@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Download the upstream Compose release on the controller, so the application host needs no internet route.
