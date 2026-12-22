@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.1...0.4.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **twenty:** pin the multi-platform image digest ([#11](https://github.com/jpe-ansible/ansible-collection-twenty/issues/11)) ([b386403](https://github.com/jpe-ansible/ansible-collection-twenty/commit/b3864036616022469019939e7f6ce1d526a985bf))
+
 ## [0.4.1](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.0...0.4.1) (2026-12-22)
 
 
