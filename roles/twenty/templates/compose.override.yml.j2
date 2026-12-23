@@ -26,6 +26,9 @@ services:
         published: {{ twenty_port | string | to_json }}
         target: 3000
         protocol: tcp
+    # The server answers only after its database setup.
+    healthcheck:
+      start_period: {{ twenty_wait_timeout }}s
     environment: !override
 {{ server_env | to_nice_yaml(indent=2) | replace('$', '$$') | indent(6, true) }}
 {% if twenty_local_storage_path | length > 0 %}

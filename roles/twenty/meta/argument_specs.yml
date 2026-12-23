@@ -115,7 +115,7 @@ argument_specs:
       twenty_wait_timeout:
         type: int
         required: false
-        description: Maximum seconds to wait for Compose health checks.
+        description: Maximum seconds to wait for Compose health checks; also the start period of the server's health check.
       twenty_bootstrap_enabled:
         type: bool
         required: false
