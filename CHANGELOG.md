@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.2...0.4.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **twenty:** give the server time for its database setup ([#13](https://github.com/jpe-ansible/ansible-collection-twenty/issues/13)) ([2d4aece](https://github.com/jpe-ansible/ansible-collection-twenty/commit/2d4aece191316aa6f8376b5a53a19ef7b9c7dd69))
+
 ## [0.4.2](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.1...0.4.2) (2026-12-22)
 
 
