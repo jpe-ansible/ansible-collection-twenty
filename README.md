@@ -82,7 +82,7 @@ worker's healthy-server dependency is satisfied.
 | `twenty_is_workspace_creation_limited_to_server_admins` | `true` | Upstream restriction on workspace creation |
 | `twenty_is_multiworkspace_enabled` | `false` | Upstream single-workspace mode default |
 | `twenty_environment` | `{}` | Additional string environment values; requires `APP_SECRET` (32+ characters) and `SERVER_URL` |
-| `twenty_wait_timeout` | `600` | Seconds to wait for Compose health checks |
+| `twenty_wait_timeout` | `600` | Seconds to wait for Compose health checks; also the start period of the server's health check |
 | `twenty_bootstrap_enabled` | `false` | Run the optional API bootstrap after deployment |
 | `twenty_bootstrap_admin_email` | `''` | First break-glass server-admin email; required when bootstrap is enabled |
 | `twenty_bootstrap_admin_password` | `''` | First break-glass password (16+ characters); required when enabled |

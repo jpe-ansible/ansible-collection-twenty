@@ -62,6 +62,7 @@
       - (twenty_case.redis or twenty_render.services.redis.logging.driver == 'journald')
       - twenty_render.services.worker.depends_on.server.condition == 'service_healthy'
       - twenty_render.services.server.healthcheck.test | length > 0
+      - twenty_render.services.server.healthcheck.start_period == '10m0s'
       - twenty_render.services.server.ports | length == 1
       - twenty_render.services.server.ports[0].host_ip == '127.0.0.2'
       - twenty_render.services.server.ports[0].published == '13000'
