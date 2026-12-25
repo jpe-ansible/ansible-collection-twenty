@@ -12,7 +12,11 @@ ansible-galaxy collection install jacobpevans.twenty
 ```
 
 During development, build and install the collection with `ansible-galaxy
-collection build` and `ansible-galaxy collection install jacobpevans-twenty-0.1.0.tar.gz`.
+collection build` and `ansible-galaxy collection install ./jacobpevans-twenty-*.tar.gz`.
+
+## Tested with
+
+This collection is tested with `ansible-core` 2.21 and 2.22.
 
 ## Use
 
@@ -185,6 +189,13 @@ journald logging, isolated Redis persistence, host binding, and file permissions
 The second run must report `changed=0`. These tests
 validate configuration and render idempotence; deployment health and runtime
 idempotence require a Docker host and a real application converge.
+
+## Support and contributing
+
+- Report issues at <https://github.com/jpe-ansible/ansible-collection-twenty/issues>.
+- This collection follows the [Ansible Code of Conduct](https://docs.ansible.com/ansible/latest/community/code_of_conduct.html).
+- Releases follow semantic versioning; see [CHANGELOG.md](CHANGELOG.md) for release notes.
+- See the [Ansible collection contributor guide](https://docs.ansible.com/ansible/latest/community/contributions_collections.html).
 
 License: Apache-2.0. Twenty and its images retain their upstream licenses.
 

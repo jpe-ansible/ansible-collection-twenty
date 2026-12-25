@@ -3,3 +3,6 @@ profile: production
 exclude_paths:
   - .omo/
   - .ansible/
+# The lint does not list this supported version yet.
+supported_ansible_also:
+  - "2.21.0"

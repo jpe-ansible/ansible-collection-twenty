@@ -15,6 +15,9 @@ tags:
   - docker
   - crm
 repository: https://github.com/jpe-ansible/ansible-collection-twenty
+homepage: https://github.com/jpe-ansible/ansible-collection-twenty
+documentation: https://github.com/jpe-ansible/ansible-collection-twenty
+issues: https://github.com/jpe-ansible/ansible-collection-twenty/issues
 build_ignore:
   - .omo
   - .ansible
