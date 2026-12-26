@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.5.0...0.5.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **twenty:** source image pin from role defaults ([#19](https://github.com/jpe-ansible/ansible-collection-twenty/issues/19)) ([3c66d8a](https://github.com/jpe-ansible/ansible-collection-twenty/commit/3c66d8a089ad0542195f0cdc01dcdfb320a60280))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.3...0.5.0) (2026-12-26)
 
 
