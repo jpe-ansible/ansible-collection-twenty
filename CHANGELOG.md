@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.3...0.5.0) (2026-12-26)
+
+
+### Features
+
+* meet the Ansible collection requirements ([#15](https://github.com/jpe-ansible/ansible-collection-twenty/issues/15)) ([7a6aa42](https://github.com/jpe-ansible/ansible-collection-twenty/commit/7a6aa4254390d17c6d82996922d9f5576ef40b73))
+
 ## [0.4.3](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.4.2...0.4.3) (2026-12-23)
 
 
