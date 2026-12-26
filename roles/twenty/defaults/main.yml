@@ -2,8 +2,8 @@
 # Upstream release: https://github.com/twentyhq/twenty/releases/tag/twenty/v2.73.0
 # SHA-256 computed from the unmodified official release-tag Compose file.
 # renovate: datasource=docker depName=twentycrm/twenty versioning=semver-coerced
-twenty_version: v2.73.0
-twenty_image_digest: sha256:89299bb3ae657a1569d8dff5845ebb2955086e9746d3352805b611ca5d6a22ed
+twenty_version: v2.74.0
+twenty_image_digest: sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170
 twenty_compose_url: >-
   https://raw.githubusercontent.com/twentyhq/twenty/twenty/{{ twenty_version }}/packages/twenty-docker/docker-compose.yml
 twenty_compose_sha256: 75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a
