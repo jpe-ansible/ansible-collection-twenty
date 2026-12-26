@@ -6,13 +6,15 @@ argument_specs:
       twenty_version:
         type: str
         required: false
-        default: v2.74.0
-        description: Stable Twenty release tag used for the upstream Compose file and image.
+        description: >-
+          Stable Twenty release tag used for the upstream Compose file and image;
+          its pinned value is set in the role defaults file.
       twenty_image_digest:
         type: str
         required: false
-        default: sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170
-        description: Immutable Docker Hub image index digest paired with twenty_version.
+        description: >-
+          Immutable Docker Hub image index digest paired with twenty_version;
+          its pinned value is set in the role defaults file.
       twenty_compose_url:
         type: str
         required: false
