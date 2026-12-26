@@ -54,7 +54,10 @@
   ansible.builtin.assert:
     that:
       - twenty_test_compose.stderr | length == 0
-      - twenty_render.services.server.image == 'twentycrm/twenty:v2.73.0@sha256:89299bb3ae657a1569d8dff5845ebb2955086e9746d3352805b611ca5d6a22ed'
+      - >-
+        twenty_render.services.server.image ==
+        'twentycrm/twenty:v2.74.0@'
+        ~ 'sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170'
       - twenty_render.services.worker.image == twenty_render.services.server.image
       - twenty_render.services.server.logging.driver == 'journald'
       - twenty_render.services.worker.logging.driver == 'journald'

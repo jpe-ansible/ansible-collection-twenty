@@ -60,8 +60,8 @@ worker's healthy-server dependency is satisfied.
 
 | Variable | Default | Contract |
 | --- | --- | --- |
-| `twenty_version` | `v2.73.0` | Stable Twenty release tag used by Compose and both images |
-| `twenty_image_digest` | `sha256:89299bb3ae657a1569d8dff5845ebb2955086e9746d3352805b611ca5d6a22ed` | Docker Hub index digest for the tag |
+| `twenty_version` | `v2.74.0` | Stable Twenty release tag used by Compose and both images |
+| `twenty_image_digest` | `sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170` | Docker Hub index digest for the tag |
 | `twenty_compose_url` | Official release-tag URL | URL of the unmodified upstream Compose file |
 | `twenty_compose_sha256` | `75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a` | SHA-256 of the upstream Compose file |
 | `twenty_project_name` | `twenty` | Unique Docker Compose project name |
@@ -136,12 +136,12 @@ reports file changes; it does not run Compose or claim runtime health.
 
 ## Version provenance
 
-Release: <https://github.com/twentyhq/twenty/releases/tag/twenty/v2.73.0>.
-Source: <https://raw.githubusercontent.com/twentyhq/twenty/twenty/v2.73.0/packages/twenty-docker/docker-compose.yml>.
+Release: <https://github.com/twentyhq/twenty/releases/tag/twenty/v2.74.0>.
+Source: <https://raw.githubusercontent.com/twentyhq/twenty/twenty/v2.74.0/packages/twenty-docker/docker-compose.yml>.
 SHA-256: `75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a`.
-The official v2.73.0 Compose file has no separate checksum asset and hashes to
-the same value as the previous pin. The image index digest is published on
-[Docker Hub](https://hub.docker.com/layers/twentycrm/twenty/v2.73.0/images/sha256-89299bb3ae657a1569d8dff5845ebb2955086e9746d3352805b611ca5d6a22ed).
+The CI render check verifies the v2.74.0 Compose file against this checksum.
+The image index digest is linked at
+[Docker Hub](https://hub.docker.com/layers/twentycrm/twenty/v2.74.0/images/sha256-b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170).
 Email variable names follow the [self-host setup guide](https://docs.twenty.com/developers/self-host/capabilities/setup#email-configuration).
 It documents `EMAIL_DRIVER=smtp` and its host, port, user, and password settings.
 Twenty's [email configuration][email-config] and [email driver enum][email-enum]

@@ -1,5 +1,5 @@
 ---
-# Upstream release: https://github.com/twentyhq/twenty/releases/tag/twenty/v2.73.0
+# Upstream release: https://github.com/twentyhq/twenty/releases/tag/twenty/v2.74.0
 # SHA-256 computed from the unmodified official release-tag Compose file.
 # renovate: datasource=docker depName=twentycrm/twenty versioning=semver-coerced
 twenty_version: v2.74.0
