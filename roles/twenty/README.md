@@ -35,6 +35,6 @@ The bootstrap uses Twenty's public `checkUserExists`, `signIn`, `signUp`,
 `sendInvitations`, and `createApiKey` operations. See the tagged [auth resolver][auth],
 [invitation resolver][invitation], and [API key resolver][api-key].
 
-[auth]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/auth/auth.resolver.ts
-[invitation]: https://github.com/twentyhq/twenty/tree/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/workspace-invitation
-[api-key]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/api-key/api-key.resolver.ts
+[auth]: https://github.com/twentyhq/twenty/blob/main/packages/twenty-server/src/engine/core-modules/auth/auth.resolver.ts
+[invitation]: https://github.com/twentyhq/twenty/tree/main/packages/twenty-server/src/engine/core-modules/workspace-invitation
+[api-key]: https://github.com/twentyhq/twenty/blob/main/packages/twenty-server/src/engine/core-modules/api-key/api-key.resolver.ts

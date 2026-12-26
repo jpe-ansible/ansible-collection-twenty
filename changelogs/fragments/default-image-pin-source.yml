@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Build the rendered Twenty image expectation from role defaults.

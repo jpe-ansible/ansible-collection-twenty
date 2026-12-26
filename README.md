@@ -60,8 +60,7 @@ worker's healthy-server dependency is satisfied.
 
 | Variable | Default | Contract |
 | --- | --- | --- |
-| `twenty_version` | `v2.74.0` | Stable Twenty release tag used by Compose and both images |
-| `twenty_image_digest` | `sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170` | Docker Hub index digest for the tag |
+| `twenty_version`, `twenty_image_digest` | [defaults](roles/twenty/defaults/main.yml) | Image pin; [releases](https://github.com/twentyhq/twenty/releases) |
 | `twenty_compose_url` | Official release-tag URL | URL of the unmodified upstream Compose file |
 | `twenty_compose_sha256` | `75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a` | SHA-256 of the upstream Compose file |
 | `twenty_project_name` | `twenty` | Unique Docker Compose project name |
@@ -116,11 +115,9 @@ The optional API bootstrap is described in the [role guide](roles/twenty/README.
 
 ## Upgrade, backup, and restore
 
-Renovate proposes stable Twenty tag and image-digest updates together. For a
-manual upgrade, update `twenty_version`, `twenty_image_digest`, and
-`twenty_compose_sha256` as one change. Compute the Compose checksum from the
-official file at `twenty_compose_url`, review the corresponding upstream release,
-and run the render contract and Molecule idempotence checks before deployment.
+Renovate proposes Twenty tag and image-digest updates together. For manual
+upgrades, change `twenty_version`, `twenty_image_digest`, and `twenty_compose_sha256`
+in the [role defaults](roles/twenty/defaults/main.yml) and run render and Molecule checks.
 
 Before upgrades or restores, back up the database, local storage when
 `STORAGE_TYPE=local` (the `twenty_local_storage_path` directory, or the upstream
@@ -133,19 +130,6 @@ The role writes project directories with mode `0700` and files with mode `0600`.
 Tasks handling rendered secrets and Compose output use `no_log`. Containers restart
 only when Compose detects a changed configuration. Check mode validates inputs and
 reports file changes; it does not run Compose or claim runtime health.
-
-## Version provenance
-
-Release: <https://github.com/twentyhq/twenty/releases/tag/twenty/v2.74.0>.
-Source: <https://raw.githubusercontent.com/twentyhq/twenty/twenty/v2.74.0/packages/twenty-docker/docker-compose.yml>.
-SHA-256: `75cc79c0c273f316de1371b99471c021538e73d9c44c6b29d4070828101cfa3a`.
-The CI render check verifies the v2.74.0 Compose file against this checksum.
-The image index digest is linked at
-[Docker Hub](https://hub.docker.com/layers/twentycrm/twenty/v2.74.0/images/sha256-b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170).
-Email variable names follow the [self-host setup guide](https://docs.twenty.com/developers/self-host/capabilities/setup#email-configuration).
-It documents `EMAIL_DRIVER=smtp` and its host, port, user, and password settings.
-Twenty's [email configuration][email-config] and [email driver enum][email-enum]
-define the `logger` default.
 
 ## Validate
 
@@ -198,6 +182,3 @@ idempotence require a Docker host and a real application converge.
 - See the [Ansible collection contributor guide](https://docs.ansible.com/ansible/latest/community/contributions_collections.html).
 
 License: Apache-2.0. Twenty and its images retain their upstream licenses.
-
-[email-config]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts
-[email-enum]: https://github.com/twentyhq/twenty/blob/twenty/v2.73.0/packages/twenty-server/src/engine/core-modules/email/enums/email-driver.enum.ts

@@ -11,10 +11,14 @@
     twenty_owner: "{{ ansible_facts.user_id }}"
     twenty_group: "{{ ansible_facts.user_gid }}"
     twenty_bind_address: 127.0.0.2
-    twenty_local_storage_path: "{{ (twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/storage') if twenty_case.bind | default(false) else '' }}"
+    twenty_local_storage_path: >-
+      {{ (twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/storage') if
+      twenty_case.bind | default(false) else '' }}
     twenty_local_storage_owner: "{{ ansible_facts.user_id }}"
     twenty_local_storage_group: "{{ ansible_facts.user_gid }}"
-    twenty_redis_data_path: "{{ (twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/redis') if twenty_case.bind | default(false) else '' }}"
+    twenty_redis_data_path: >-
+      {{ (twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/redis') if
+      twenty_case.bind | default(false) else '' }}
     twenty_port: 13000
     twenty_email_driver: "{{ twenty_case.email_driver }}"
     twenty_email_smtp_host: "{{ 'smtp.example.test' if twenty_case.email_driver == 'smtp' else '' }}"
@@ -36,6 +40,7 @@
   ansible.builtin.include_role:
     name: twenty
     tasks_from: configure
+    public: true
   vars: *scenario
 
 - name: Parse the merged project using native Compose
@@ -54,10 +59,9 @@
   ansible.builtin.assert:
     that:
       - twenty_test_compose.stderr | length == 0
-      - >-
-        twenty_render.services.server.image ==
-        'twentycrm/twenty:v2.74.0@'
-        ~ 'sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170'
+      - twenty_render.services.server.image == 'twentycrm/twenty:' ~ twenty_version ~ '@' ~ twenty_image_digest
+      - twenty_version is match('^v[0-9]+\.[0-9]+\.[0-9]+$')
+      - twenty_image_digest is match('^sha256:[a-f0-9]{64}$')
       - twenty_render.services.worker.image == twenty_render.services.server.image
       - twenty_render.services.server.logging.driver == 'journald'
       - twenty_render.services.worker.logging.driver == 'journald'
@@ -77,13 +81,20 @@
       - twenty_render.services.server.environment.IS_MULTIWORKSPACE_ENABLED == 'false'
       # Compose config serializes dollar escapes for a subsequent Compose load.
       - twenty_render.services.server.environment.STORAGE_S3_SECRET_ACCESS_KEY == 'test-$$-secret'
-      - (twenty_case.email_driver != 'smtp' or twenty_render.services.worker.environment.EMAIL_SMTP_PASSWORD == 'test-$${SMTP_PASSWORD}-literal')
+      - >-
+        twenty_case.email_driver != 'smtp' or
+        twenty_render.services.worker.environment.EMAIL_SMTP_PASSWORD ==
+        'test-$${SMTP_PASSWORD}-literal'
       - (twenty_case.email_driver != 'logger' or 'EMAIL_SMTP_HOST' not in twenty_render.services.server.environment)
-      - twenty_render.services.worker.environment.PG_DATABASE_URL == twenty_render.services.server.environment.PG_DATABASE_URL
+      - >-
+        twenty_render.services.worker.environment.PG_DATABASE_URL ==
+        twenty_render.services.server.environment.PG_DATABASE_URL
       - twenty_render.services.worker.environment.REDIS_URL == twenty_render.services.server.environment.REDIS_URL
       - ('db' in twenty_render.services) == (not twenty_case.postgres)
       - ('redis' in twenty_render.services) == (not twenty_case.redis)
-      - twenty_case.redis or twenty_render.services.redis.command == ['redis-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+      - >-
+        twenty_case.redis or twenty_render.services.redis.command ==
+        ['redis-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
       - twenty_case.redis or twenty_render.services.redis.volumes[0].target == '/data'
       - twenty_case.redis or twenty_render.services.redis.ports is not defined
       - twenty_case.postgres or twenty_render.services.db.ports is not defined
@@ -93,10 +104,12 @@
         not (twenty_case.bind | default(false)) or (
           twenty_render.services.server.volumes | length == 1
           and twenty_render.services.server.volumes[0].type == 'bind'
-          and twenty_render.services.server.volumes[0].source == twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/storage'
+          and twenty_render.services.server.volumes[0].source
+          == twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/storage'
           and twenty_render.services.server.volumes[0].target == '/app/packages/twenty-server/.local-storage'
           and twenty_render.services.redis.volumes[0].type == 'bind'
-          and twenty_render.services.redis.volumes[0].source == twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/redis')
+          and twenty_render.services.redis.volumes[0].source
+          == twenty_test_root ~ '/' ~ twenty_case.name ~ '-data/redis')
     quiet: true
   vars:
     twenty_render: "{{ twenty_test_compose.stdout | from_json }}"
