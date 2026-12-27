@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
+    uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@487ad02f6b2b159399fa52902b8a8d185f892f99
     with:
       ansible_core_versions: '["stable-2.21", "stable-2.22"]'
       molecule_enabled: true
