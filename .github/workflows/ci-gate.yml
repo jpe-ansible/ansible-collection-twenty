@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@487ad02f6b2b159399fa52902b8a8d185f892f99
+    uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@bc5714a61703521bed59d77a8cdbda3c9f0d168b
     with:
       ansible_core_versions: '["stable-2.21", "stable-2.22"]'
       molecule_enabled: true
@@ -28,9 +28,9 @@ jobs:
       molecule_python_version: '3.13'
       molecule_python_install_mode: pip_requirements
       molecule_requirements_files: '["requirements-ci.txt"]'
+      repository_test_collections: true
       repository_test_command: |
         python -m pip install -r requirements-ci.txt
-        ansible-galaxy collection install -r requirements.yml
         ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/syntax.yml --syntax-check
 
   gate:
