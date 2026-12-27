@@ -28,9 +28,8 @@ jobs:
       molecule_python_version: '3.13'
       molecule_python_install_mode: pip_requirements
       molecule_requirements_files: '["requirements-ci.txt"]'
+      repository_test_requirements: requirements-ci.txt
       repository_test_command: |
-        python -m pip install -r requirements-ci.txt
-        ansible-galaxy collection install -r requirements.yml
         ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/syntax.yml --syntax-check
 
   gate:
