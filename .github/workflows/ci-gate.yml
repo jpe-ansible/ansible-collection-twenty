@@ -31,6 +31,7 @@ jobs:
       repository_test_requirements: requirements-ci.txt
       repository_test_command: |
         ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/syntax.yml --syntax-check
+        ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/bootstrap_admin_user.yml
 
   gate:
     needs: collection-ci
