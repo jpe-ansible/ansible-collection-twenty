@@ -1,0 +1,238 @@
+---
+- name: Test additional Twenty workspace admin bootstrap
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Bootstrap the requested admins against the stand-in
+      block:
+        - name: Start a local GraphQL stand-in
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - -c
+              - |
+                import json
+                import subprocess
+                import sys
+                import textwrap
+
+                server_code = textwrap.dedent(
+                    """\
+                    import json
+                    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+                    class Handler(BaseHTTPRequestHandler):
+                        def log_message(self, format, *args):
+                            pass
+
+                        def respond(self, payload):
+                            body = json.dumps(payload).encode("utf-8")
+                            self.send_response(200)
+                            self.send_header("Content-Type", "application/json")
+                            self.send_header("Content-Length", str(len(body)))
+                            self.end_headers()
+                            self.wfile.write(body)
+
+                        def do_GET(self):
+                            self.respond(self.server.requests)
+
+                        def do_POST(self):
+                            length = int(self.headers["Content-Length"])
+                            request = json.loads(self.rfile.read(length))
+                            query = request["query"]
+                            variables = request.get("variables", {})
+                            emails = variables.get("emails") or [self.server.current_email]
+                            email = variables.get("email") or emails[0]
+
+                            if "checkUserExists" in query:
+                                operation = "checkUserExists"
+                                self.server.current_email = email
+                            elif "findWorkspaceInvitations" in query:
+                                operation = "findWorkspaceInvitations"
+                            elif "sendInvitations" in query:
+                                operation = "sendInvitations"
+                            elif "signUpInWorkspace" in query:
+                                operation = "signUpInWorkspace"
+                            elif "mutation SignIn(" in query:
+                                operation = "signIn"
+                            elif "mutation SignUp(" in query:
+                                operation = "signUp"
+                            else:
+                                self.send_error(400)
+                                return
+
+                            self.server.requests.setdefault(email, []).append(operation)
+                            existing = email in (
+                                "existing-nonmember@example.test",
+                                "existing-member@example.test",
+                                "member-before-new@example.test",
+                            )
+                            member = email in (
+                                "existing-member@example.test",
+                                "member-before-new@example.test",
+                            )
+
+                            if operation == "checkUserExists":
+                                data = {"checkUserExists": {"exists": existing}}
+                            elif operation == "signIn":
+                                data = {
+                                    "signIn": {
+                                        "availableWorkspaces": {
+                                            "availableWorkspacesForSignIn": (
+                                                [{"id": "workspace-test"}] if member else []
+                                            ),
+                                            "availableWorkspacesForSignUp": [
+                                                {
+                                                    "id": "workspace-test",
+                                                    "personalInviteToken": "test-invite",
+                                                }
+                                            ],
+                                        }
+                                    }
+                                }
+                            elif operation == "findWorkspaceInvitations":
+                                data = {"findWorkspaceInvitations": []}
+                            elif operation == "sendInvitations":
+                                data = {"sendInvitations": {"success": True, "errors": []}}
+                            elif operation == "signUp":
+                                data = {
+                                    "signUp": {
+                                        "availableWorkspaces": {
+                                            "availableWorkspacesForSignUp": [
+                                                {
+                                                    "id": "workspace-test",
+                                                    "personalInviteToken": "test-invite",
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            else:
+                                data = {"signUpInWorkspace": {"workspace": {"id": "workspace-test"}}}
+
+                            self.respond({"data": data})
+
+                    server = HTTPServer(("127.0.0.1", 0), Handler)
+                    server.requests = {}
+                    server.current_email = None
+                    print(server.server_address[1], flush=True)
+                    server.serve_forever()
+                    """
+                )
+                process = subprocess.Popen(
+                    [sys.executable, "-u", "-c", server_code],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                    text=True,
+                )
+                print(json.dumps({"pid": process.pid, "port": int(process.stdout.readline())}))
+          register: twenty_test_server_launch
+          changed_when: false
+
+        - name: Register the local stand-in address
+          ansible.builtin.set_fact:
+            twenty_test_server_pid: "{{ (twenty_test_server_launch.stdout | from_json).pid }}"
+            twenty_test_server_url: >-
+              http://127.0.0.1:{{ (twenty_test_server_launch.stdout | from_json).port }}
+
+        - name: Wait for the local stand-in
+          ansible.builtin.wait_for:
+            host: 127.0.0.1
+            port: "{{ (twenty_test_server_launch.stdout | from_json).port }}"
+            state: started
+            timeout: 5
+
+        - name: Bootstrap a new requested admin
+          ansible.builtin.include_tasks: ../roles/twenty/tasks/bootstrap_admin_user.yml
+          vars:
+            twenty_bootstrap_admin:
+              email: new-user@example.test
+              password: test-password
+              role_id: test-role
+            twenty_bootstrap_access_token: test-access-token
+            twenty_bootstrap_result:
+              additional_admins: []
+            twenty_bootstrap_workspace_id: workspace-test
+            twenty_environment:
+              SERVER_URL: "{{ twenty_test_server_url }}"
+
+        - name: Bootstrap an existing user who is not a member
+          ansible.builtin.include_tasks: ../roles/twenty/tasks/bootstrap_admin_user.yml
+          vars:
+            twenty_bootstrap_admin:
+              email: existing-nonmember@example.test
+              password: test-password
+              role_id: test-role
+            twenty_bootstrap_access_token: test-access-token
+            twenty_bootstrap_workspace_id: workspace-test
+            twenty_environment:
+              SERVER_URL: "{{ twenty_test_server_url }}"
+
+        - name: Bootstrap a member before a new user in one run
+          ansible.builtin.include_tasks: ../roles/twenty/tasks/bootstrap_admin_user.yml
+          loop:
+            - email: member-before-new@example.test
+              password: test-password
+              role_id: test-role
+            - email: new-after-member@example.test
+              password: test-password
+              role_id: test-role
+          loop_control:
+            loop_var: twenty_test_admin
+            label: "{{ twenty_test_admin.email }}"
+          vars:
+            twenty_bootstrap_admin: "{{ twenty_test_admin }}"
+            twenty_bootstrap_access_token: test-access-token
+            twenty_bootstrap_workspace_id: workspace-test
+            twenty_environment:
+              SERVER_URL: "{{ twenty_test_server_url }}"
+
+        - name: Bootstrap an existing workspace member
+          ansible.builtin.include_tasks: ../roles/twenty/tasks/bootstrap_admin_user.yml
+          vars:
+            twenty_bootstrap_admin:
+              email: existing-member@example.test
+              password: test-password
+              role_id: test-role
+            twenty_bootstrap_access_token: test-access-token
+            twenty_bootstrap_workspace_id: workspace-test
+            twenty_environment:
+              SERVER_URL: "{{ twenty_test_server_url }}"
+
+        - name: Read requests received by the local stand-in
+          ansible.builtin.uri:
+            url: "{{ twenty_test_server_url }}/requests"
+            method: GET
+            body_format: json
+            status_code: [200]
+          register: twenty_test_requests
+          changed_when: false
+
+        - name: Verify the requested users receive the expected API actions
+          ansible.builtin.assert:
+            that:
+              - >-
+                twenty_test_requests.json["new-user@example.test"] ==
+                ["checkUserExists", "findWorkspaceInvitations", "sendInvitations",
+                "signUp", "signUpInWorkspace"]
+              - >-
+                twenty_test_requests.json["existing-nonmember@example.test"] ==
+                ["checkUserExists", "signIn", "findWorkspaceInvitations",
+                "sendInvitations", "signIn", "signUpInWorkspace"]
+              - twenty_test_requests.json["existing-member@example.test"] == ["checkUserExists", "signIn"]
+              - twenty_test_requests.json["member-before-new@example.test"] == ["checkUserExists", "signIn"]
+              - >-
+                twenty_test_requests.json["new-after-member@example.test"] ==
+                ["checkUserExists", "findWorkspaceInvitations", "sendInvitations",
+                "signUp", "signUpInWorkspace"]
+      always:
+        - name: Stop the local GraphQL stand-in
+          ansible.builtin.command:
+            argv:
+              - /bin/kill
+              - -TERM
+              - "{{ twenty_test_server_pid }}"
+          when: twenty_test_server_pid is defined
+          changed_when: false

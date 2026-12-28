@@ -24,6 +24,10 @@
     twenty_bootstrap_named_user_check.json.errors is defined
   no_log: true
 
+- name: Reset whether the requested admin is already a workspace member
+  ansible.builtin.set_fact:
+    twenty_bootstrap_named_user_is_member: false
+
 - name: Sign in an existing requested admin user
   ansible.builtin.uri:
     url: "{{ twenty_environment.SERVER_URL | regex_replace('/+$', '') }}/graphql"
@@ -178,20 +182,22 @@
     status_code: [200]
     follow_redirects: none
     validate_certs: true
-  register: twenty_bootstrap_named_user_auth
+  register: twenty_bootstrap_named_user_signup
   changed_when: true
   when:
     - not twenty_bootstrap_named_user_check.json.data.checkUserExists.exists
     - not twenty_bootstrap_named_user_is_member | default(false)
   failed_when: >-
-    twenty_bootstrap_named_user_auth.status != 200 or
-    twenty_bootstrap_named_user_auth.json.errors is defined
+    twenty_bootstrap_named_user_signup.status != 200 or
+    twenty_bootstrap_named_user_signup.json.errors is defined
   no_log: true
 
 - name: Complete the invitation and join the requested admin to the workspace
   vars:
     twenty_bootstrap_named_user_invite_token: >-
-      {{ twenty_bootstrap_named_user_auth.json.data[
+      {{ (twenty_bootstrap_named_user_auth
+          if twenty_bootstrap_named_user_check.json.data.checkUserExists.exists
+          else twenty_bootstrap_named_user_signup).json.data[
          ('signIn' if twenty_bootstrap_named_user_check.json.data.checkUserExists.exists else 'signUp')
          ].availableWorkspaces.availableWorkspacesForSignUp
          | selectattr('id', 'equalto', twenty_bootstrap_workspace_id)

@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - Track each requested workspace admin's sign-in and membership state independently.
