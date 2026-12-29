@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.5.1...0.5.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **twenty:** track each requested admin's membership on its own ([4335758](https://github.com/jpe-ansible/ansible-collection-twenty/commit/4335758013d8c82e2a3e6364b3cc184e0804bc1a))
+* **twenty:** track the membership of each requested admin on its own ([#22](https://github.com/jpe-ansible/ansible-collection-twenty/issues/22)) ([4335758](https://github.com/jpe-ansible/ansible-collection-twenty/commit/4335758013d8c82e2a3e6364b3cc184e0804bc1a))
+
 ## [0.5.1](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.5.0...0.5.1) (2026-12-26)
 
 
