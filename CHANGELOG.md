@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.5.2...0.5.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **galaxy:** ship only the files of the collection ([#24](https://github.com/jpe-ansible/ansible-collection-twenty/issues/24)) ([6c075ed](https://github.com/jpe-ansible/ansible-collection-twenty/commit/6c075ed116b0b721840eae33f80c4c0954cf636f))
+
 ## [0.5.2](https://github.com/jpe-ansible/ansible-collection-twenty/compare/0.5.1...0.5.2) (2026-12-28)
 
 
