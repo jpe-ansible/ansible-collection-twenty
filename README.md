@@ -5,6 +5,14 @@ Docker Compose release and a native Compose override. Docker Engine and Docker
 Compose 2.24.4 or newer must already be installed on the managed Linux host.
 The role does not install Docker or provision external databases, buckets, or mail.
 
+## Supported systems
+
+| Role | Purpose | Systems |
+| --- | --- | --- |
+| [twenty](roles/twenty/README.md) | Deploy Twenty CRM with Docker Compose. | Debian 12, Ubuntu 24.04 |
+
+Systems are those that the role metadata declares or a Molecule scenario runs.
+
 ## Install
 
 ```sh
@@ -181,4 +189,6 @@ idempotence require a Docker host and a real application converge.
 - Releases follow semantic versioning; see [CHANGELOG.md](CHANGELOG.md) for release notes.
 - See the [Ansible collection contributor guide](https://docs.ansible.com/ansible/latest/community/contributions_collections.html).
 
-License: Apache-2.0. Twenty and its images retain their upstream licenses.
+## License
+
+Apache-2.0. Twenty and its images retain their upstream licenses.

@@ -31,7 +31,7 @@ build_ignore:
   - flake.nix
   - flake.lock
   - renovate.json
-  - requirements-ci.txt
+  - requirements*
   - AGENTS.md
   - VERSION
   - release-please-config.json
